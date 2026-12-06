@@ -171,6 +171,16 @@
 
 **CSP change:** Added `https://ik.imagekit.io` only to `img-src` in `src/http/securityHeaders.js` and updated its exact assertion in `test/checkin.test.js`. All other CSP directives remain unchanged.
 
+## Unique seed-event photos (6 December 2026)
+
+**Tool:** GitHub Copilot (VS Code, agent mode)
+
+**What I asked for:** Give each of the 11 seeded events its own photo, provide descriptive alt text and photo credits for the four new images, and verify title mapping without breaking keyword fallbacks.
+
+**What it produced:** Added exact-title photo overrides for all seed events, descriptive alt text for the four unique images, four photo-credit rows, and regression tests for distinct mappings and organizer-event keyword fallback.
+
+**What I verified:** `npm test`: 114 passing, 0 failing. `git diff --check` and JavaScript syntax checks passed.
+
 ## Afro-Modern polish pass (6 December 2026)
 
 **Tool:** GitHub Copilot (VS Code, agent mode)

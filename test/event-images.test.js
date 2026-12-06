@@ -20,6 +20,37 @@ test('eventImageFile picks the matching illustrative photo from title or categor
   assert.equal(eventImageFile({ title: 'Community celebration' }), 'general.jpg');
 });
 
+test('seed event titles use distinct photos and unknown titles keep keyword fallback', () => {
+  const seedEvents = [
+    ['Lagos Tech Meetup', 'tech.jpg'],
+    ['Abuja Jazz Night', 'jazz.jpg'],
+    ['Port Harcourt Book Fair', 'books.jpg'],
+    ['Lagos Afrobeats Rooftop Live', 'concert.jpg'],
+    ['Abuja Startup Summit', 'startup.jpg'],
+    ['Ibadan Art & Culture Festival', 'festival.jpg'],
+    ['Port Harcourt Live Concert', 'live-concert.jpg'],
+    ['Benin City Reading & Literature Fair', 'literature.jpg'],
+    ['Enugu Comedy Night', 'art.jpg'],
+    ['Calabar Carnival Festival', 'carnival.jpg'],
+    ['Kano Design & Innovation Conference', 'conference.jpg'],
+  ];
+
+  const files = seedEvents.map(([title, file]) => {
+    assert.equal(eventImageFile({ title }), file);
+    return file;
+  });
+  assert.equal(new Set(files).size, seedEvents.length);
+  assert.equal(eventImageFile({ title: '  Lagos Tech Meetup  ' }), 'tech.jpg');
+  assert.equal(eventImageFile({ title: 'Organizer Startup Workshop' }), 'tech.jpg');
+});
+
+test('new seed photos have descriptive alt text', () => {
+  assert.match(eventImageAlt({ title: 'Abuja Startup Summit' }), /Nigerian professionals in a business meeting/);
+  assert.match(eventImageAlt({ title: 'Benin City Reading & Literature Fair' }), /a man reading in a library/);
+  assert.match(eventImageAlt({ title: 'Port Harcourt Live Concert' }), /a singer and band on stage at Felabration with a crowd/);
+  assert.match(eventImageAlt({ title: 'Calabar Carnival Festival' }), /a Calabar Carnival dancer in a feather headdress/);
+});
+
 test('event image URLs include the ImageKit transformation and local fallback path', () => {
   const event = { title: 'Jazz night', city: 'Lagos' };
   assert.equal(IMAGE_BASE, 'https://ik.imagekit.io/emmzy26/gather-capstone/events/');
