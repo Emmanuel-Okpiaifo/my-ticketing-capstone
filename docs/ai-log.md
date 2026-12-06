@@ -53,3 +53,15 @@
 - It went straight through Prompt 2 without stopping after Prompt 1, so I checked the "before" numbers in its report.
 
 **What I learned:** Reading a value, then saving a new value calculated in JavaScript, loses updates under concurrency. The condition and the change have to happen in one SQL statement, and the number of changed rows tells you who won. A lock variable only works inside one process, and checking twice still leaves a gap.
+
+## Build 6: Frontend on mock data
+
+**What I asked for:** Implement the Build 6 browser frontend using only `public/`, `test/`, and this log, with a mock API boundary, accessible event browsing and checkout, a ten-minute hold countdown, and token-only mock payments.
+
+**What it produced:** A responsive event discovery page and event detail/checkout page, mock events/API, shared UI formatting and DOM helpers, and focused Node tests.
+
+**What I checked:** Prices are formatted from integer cents, event search and booking validation work, sold-out tiers cannot be selected, card numbers are mapped to mock tokens locally, and page scripts do not call `fetch()` or use `innerHTML`.
+
+**What I changed:** Replaced the Build 3 placeholder homepage; added the event page, CSS, ES modules, and tests. No source server files were changed.
+
+**What I learned:** Keeping all data access behind `api.js` lets a frontend switch from mock data to the real API without changing its page scripts. A payment form can demonstrate success and decline paths without sending a card number to a server.

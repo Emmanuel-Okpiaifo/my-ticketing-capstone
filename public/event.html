@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111312">
+    <meta name="description" content="Event details and ticket checkout.">
+    <title>Event — Gather</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <script type="module" src="/js/pages/event.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Gather home"><span class="brand-mark" aria-hidden="true">g</span>gather<span class="brand-period">.</span></a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a class="nav-link" href="/">Discover</a>
+        <a class="nav-link nav-link-active" href="/">Events</a>
+      </nav>
+      <span class="header-note"><span class="live-dot" aria-hidden="true"></span> Find your people</span>
+    </header>
+
+    <main class="event-main">
+      <a class="back-link" href="/"><span aria-hidden="true">←</span> Back to all events</a>
+      <p id="event-loading" class="loading-message">Getting the details<span class="loading-dots" aria-hidden="true">…</span></p>
+      <p id="event-error" class="status-message error-message" role="alert" hidden></p>
+      <div id="event-content" hidden>
+        <section class="event-hero">
+          <div id="event-art" class="event-art" aria-hidden="true"></div>
+          <div class="event-hero-copy">
+            <p id="event-meta" class="eyebrow"></p>
+            <h1 id="event-title" class="event-title"></h1>
+            <p id="event-venue" class="event-venue"></p>
+            <p id="event-description" class="event-description"></p>
+            <div class="event-hero-bottom">
+              <span id="event-availability" class="availability-note"></span>
+              <span id="event-starting-price" class="starting-price"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="ticket-section" aria-labelledby="tickets-title">
+          <div class="section-heading compact-heading">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-line"></span> MAKE IT YOURS</p>
+              <h2 id="tickets-title">Choose your <span class="accent-text">ticket.</span></h2>
+            </div>
+            <p class="section-aside">The best seat is<br>the one you're in.</p>
+          </div>
+          <div id="tier-list" class="tier-list"></div>
+          <p id="booking-error" class="status-message error-message" role="alert" hidden></p>
+          <p id="booking-status" class="status-message success-message" role="status" hidden></p>
+        </section>
+
+        <section id="checkout" class="checkout-panel" aria-labelledby="checkout-title" hidden>
+          <div class="checkout-intro">
+            <p class="eyebrow"><span class="eyebrow-line"></span> ALMOST THERE</p>
+            <h2 id="checkout-title">Your seats are <span class="accent-text">on hold.</span></h2>
+            <p id="booking-summary" class="checkout-summary"></p>
+            <p class="hold-timer">Hold expires in <strong id="hold-countdown" aria-live="polite">10:00</strong></p>
+            <p id="hold-ended" class="status-message error-message" role="alert" hidden>Your ticket hold has ended. Please choose your tickets again.</p>
+          </div>
+          <form id="payment-form" class="payment-form">
+            <div class="payment-heading">
+              <h3>Mock card details</h3>
+              <span class="mock-badge">DEMO PAYMENT</span>
+            </div>
+            <p class="payment-note">This demo never sends your card number. Use one of the test numbers below.</p>
+            <div class="filter-field">
+              <label for="cardholder">Name on card</label>
+              <input id="cardholder" name="cardholder" type="text" autocomplete="cc-name" required>
+            </div>
+            <div class="filter-field">
+              <label for="card-number">Card number</label>
+              <input id="card-number" name="cardNumber" type="text" inputmode="numeric" autocomplete="cc-number" pattern="[0-9 ]{16,23}" placeholder="4242 4242 4242 4242" required>
+              <span class="field-hint">Success: 4242 4242 4242 4242 · Decline: 4000 0000 0000 0002</span>
+            </div>
+            <p id="payment-error" class="status-message error-message" role="alert" hidden></p>
+            <p id="payment-success" class="status-message success-message" role="status" hidden></p>
+            <button id="pay-button" class="button button-primary pay-button" type="submit">Pay securely <span aria-hidden="true">↗</span></button>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="/"><span class="brand-mark" aria-hidden="true">g</span>gather<span class="brand-period">.</span></a>
+      <p>Less scrolling. More stories.</p>
+      <span>MADE FOR SHOWING UP <span class="accent-text">✳</span></span>
+    </footer>
+  </body>
+</html>
