@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import {
   bookTickets as bookDomainTickets,
   createStore,
@@ -7,6 +8,7 @@ import { DomainError } from '../domain/errors.js';
 import { calculateRefund } from '../domain/refundPolicy.js';
 import { newId, newReference } from '../domain/ids.js';
 import { MINUTE, systemClock } from '../lib/clock.js';
+import { signTicket } from '../lib/ticketToken.js';
 import { createSeatService } from './seatService.js';
 
 function assertDependencies(repository, paymentGateway) {
@@ -56,11 +58,19 @@ function bookingExpiredError() {
 export function createBookingService(
   repository,
   paymentGateway,
-  { clock = systemClock, holdMinutes = 10, seatService } = {},
+  {
+    clock = systemClock,
+    holdMinutes = 10,
+    seatService,
+    ticketSecret = randomBytes(32).toString('base64url'),
+  } = {},
 ) {
   assertDependencies(repository, paymentGateway);
   if (typeof clock !== 'function') {
     throw new TypeError('A clock function is required.');
+  }
+  if (typeof ticketSecret !== 'string' || ticketSecret.length < 16) {
+    throw new TypeError('A ticket secret of at least 16 characters is required.');
   }
   if (!Number.isSafeInteger(holdMinutes) || holdMinutes < 1) {
     throw new TypeError('holdMinutes must be a positive safe integer.');
@@ -70,6 +80,18 @@ export function createBookingService(
     throw new TypeError('A seat service with freeSeats() is required.');
   }
   const paymentsInProgress = new Set();
+
+  function withTicketCode(booking) {
+    if (booking.status !== 'paid' && booking.status !== 'checked_in') {
+      return booking;
+    }
+    return {
+      ...booking,
+      ticketCode: signTicket(booking.reference, ticketSecret, {
+        now: () => asDate(clock()).getTime(),
+      }),
+    };
+  }
 
   async function expireBooking(booking, now = asDate(clock())) {
     if (
@@ -294,7 +316,7 @@ export function createBookingService(
           }
           throw new DomainError('Booking was cancelled', 'INVALID_STATE');
         }
-        return repository.getBooking(reference);
+        return withTicketCode(await repository.getBooking(reference));
       } finally {
         paymentsInProgress.delete(reference);
       }
@@ -421,17 +443,17 @@ export function createBookingService(
         throw new DomainError(`Booking "${reference}" was not found.`, 'NOT_FOUND');
       }
       requireBookingOwner(booking, userId);
-      return booking;
+      return withTicketCode(booking);
     },
 
     async listForUser(userId) {
       const bookings = await repository.listBookingsForUser(userId);
-      return bookings.map((booking) => booking.status === 'pending' && booking.createdAt
+      return bookings.map((booking) => withTicketCode(booking.status === 'pending' && booking.createdAt
         ? {
             ...booking,
             holdUntil: new Date(Date.parse(booking.createdAt) + holdMinutes * MINUTE).toISOString(),
           }
-        : booking);
+        : booking));
     },
   };
 }

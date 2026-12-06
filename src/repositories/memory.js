@@ -150,6 +150,17 @@ export function createMemoryRepository() {
       return booking ? copyBooking(booking) : null;
     },
 
+    async checkInBooking(reference, checkedInAt, staffId) {
+      const booking = bookingsByReference.get(reference);
+      if (!booking || booking.status !== 'paid') {
+        return false;
+      }
+      booking.status = 'checked_in';
+      booking.checkedInAt = checkedInAt;
+      booking.checkedInBy = staffId;
+      return true;
+    },
+
     async listBookings() {
       return [...bookingsByReference.values()].map(copyBooking);
     },

@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import {
   AUTH_SECRET,
   BOOKING_HOLD_MINUTES,
@@ -6,19 +5,32 @@ import {
   MAINTENANCE_INTERVAL_MS,
   OFFER_MINUTES,
   PORT,
+  TICKET_SECRET,
 } from './config.js';
 import { closeDatabase, openDatabase } from './db/connection.js';
 import { createHttpServer } from './http/app.js';
 import { createSQLiteRepository } from './repositories/sqlite.js';
 
-const database = openDatabase(DATABASE_PATH);
-const authSecret = AUTH_SECRET ?? randomBytes(32).toString('base64url');
-if (!AUTH_SECRET) {
-  console.warn('AUTH_SECRET is not set; a temporary random secret will be used. Existing tokens will not survive a restart.');
+const invalidSecrets = [];
+if (typeof AUTH_SECRET !== 'string' || AUTH_SECRET.length < 16) {
+  invalidSecrets.push('AUTH_SECRET must be set to at least 16 characters.');
 }
+if (typeof TICKET_SECRET !== 'string' || TICKET_SECRET.length < 16) {
+  invalidSecrets.push('TICKET_SECRET must be set to at least 16 characters.');
+}
+if (AUTH_SECRET && TICKET_SECRET && AUTH_SECRET === TICKET_SECRET) {
+  invalidSecrets.push('AUTH_SECRET and TICKET_SECRET must be different.');
+}
+if (invalidSecrets.length > 0) {
+  console.error(`${invalidSecrets.join('\n')}\nSet both values in .env. Generate each with: node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`);
+  process.exit(1);
+}
+
+const database = openDatabase(DATABASE_PATH);
 const server = createHttpServer({
   repository: createSQLiteRepository(database),
-  authSecret,
+  authSecret: AUTH_SECRET,
+  ticketSecret: TICKET_SECRET,
   holdMinutes: BOOKING_HOLD_MINUTES,
   offerMinutes: OFFER_MINUTES,
 });

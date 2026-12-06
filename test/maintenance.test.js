@@ -146,8 +146,8 @@ test('maintenance leaves paid bookings untouched', async (t) => {
   assert.equal(unchanged.body.status, 'paid');
 });
 
-test('opening a legacy bookings table adds all Build 8 columns', (t) => {
-  const directory = mkdtempSync(path.join(os.tmpdir(), 'ticketing-build8-migration-'));
+test('opening a legacy bookings table adds Build 9 check-in columns', (t) => {
+  const directory = mkdtempSync(path.join(os.tmpdir(), 'ticketing-build9-migration-'));
   const databasePath = path.join(directory, 'legacy.db');
   t.after(() => rmSync(directory, { recursive: true, force: true }));
 
@@ -175,7 +175,15 @@ test('opening a legacy bookings table adds all Build 8 columns', (t) => {
   const database = openDatabase(databasePath);
   try {
     const columns = database.prepare('PRAGMA table_info(bookings)').all();
-    for (const name of ['created_at', 'paid_at', 'cancelled_at', 'cancel_reason', 'refund_cents']) {
+    for (const name of [
+      'created_at',
+      'paid_at',
+      'cancelled_at',
+      'cancel_reason',
+      'refund_cents',
+      'checked_in_at',
+      'checked_in_by',
+    ]) {
       assert.ok(columns.some((column) => column.name === name), `Missing ${name}`);
     }
     const migrated = database.prepare(

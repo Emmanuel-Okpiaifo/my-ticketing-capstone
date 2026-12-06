@@ -38,6 +38,7 @@ async function request(method, path, body) {
     const error = new Error(message);
     error.status = response.status;
     error.code = code;
+    error.details = result?.error?.details;
     throw error;
   }
   return result;
@@ -130,4 +131,8 @@ export function listMyWaitlist() {
 
 export function acceptOffer(entryId) {
   return request('POST', `/api/waitlist/${encodeURIComponent(entryId)}/accept`);
+}
+
+export function checkInTicket(input) {
+  return request('POST', '/api/checkin', input);
 }

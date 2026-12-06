@@ -12,6 +12,8 @@ export const ADDED_COLUMNS = [
   { table: 'bookings', column: 'cancelled_at', definition: 'TEXT' },
   { table: 'bookings', column: 'cancel_reason', definition: 'TEXT' },
   { table: 'bookings', column: 'refund_cents', definition: 'INTEGER NOT NULL DEFAULT 0' },
+  { table: 'bookings', column: 'checked_in_at', definition: 'TEXT' },
+  { table: 'bookings', column: 'checked_in_by', definition: 'TEXT' },
 ];
 
 export function openDatabase(databasePath) {

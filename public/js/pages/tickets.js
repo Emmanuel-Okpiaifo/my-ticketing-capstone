@@ -6,6 +6,7 @@ import {
   pay,
   refundPreview,
 } from '../api.js';
+import { drawQr } from '../qr.js';
 import { renderNav } from '../nav.js';
 import { getSession } from '../session.js';
 import { el, formatCountdown, formatDate, formatMoney } from '../ui.js';
@@ -80,6 +81,21 @@ function bookingCard(booking) {
     details.push(el('div', {}, [
       el('dt', {}, 'Refunded'),
       el('dd', {}, formatMoney(booking.refundCents)),
+    ]));
+  }
+  if ((booking.status === 'paid' || booking.status === 'checked_in') && booking.ticketCode) {
+    const canvas = el('canvas', {
+      className: 'ticket-qr',
+      'aria-label': `QR ticket for booking ${booking.reference}`,
+      role: 'img',
+    });
+    drawQr(canvas, booking.ticketCode);
+    details.push(el('div', { className: 'ticket-code-detail' }, [
+      el('dt', {}, 'Entry code'),
+      el('dd', {}, [
+        canvas,
+        el('span', { className: 'booking-reference' }, booking.ticketCode),
+      ]),
     ]));
   }
 
