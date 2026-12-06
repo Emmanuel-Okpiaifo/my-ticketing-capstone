@@ -32,6 +32,9 @@ export function openDatabase(databasePath) {
         database.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
       }
     }
+    const migrationTime = new Date().toISOString();
+    database.prepare('UPDATE bookings SET created_at = ? WHERE created_at IS NULL')
+      .run(migrationTime);
     return database;
   } catch (error) {
     database.close();

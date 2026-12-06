@@ -7,6 +7,7 @@ import {
   createStore,
   findBookingByReference,
   joinWaitlist,
+  publishEvent,
 } from '../src/domain/inventory.js';
 
 const store = createStore();
@@ -21,6 +22,7 @@ const tier = addTier(store, event.id, {
   priceCents: 5000,
   capacity: 3,
 });
+publishEvent(store, event.id);
 
 const ada = bookTickets(store, {
   eventId: event.id,

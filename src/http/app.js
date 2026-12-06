@@ -227,6 +227,7 @@ export function createApp({
         sendError(response, statusForError(error), error.code, error.message);
         return;
       }
+      console.error(error);
       sendError(response, 500, 'INTERNAL_ERROR', 'Internal server error.');
     }
   };

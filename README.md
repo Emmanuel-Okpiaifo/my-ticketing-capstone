@@ -175,3 +175,32 @@ npm run oversell   # reproduces 50 simultaneous attempts to book one seat
 The oversell demo sends 50 simultaneous booking attempts for one seat. The conditional atomic database update allows exactly 1 request to succeed and returns `SOLD_OUT` for the other 49; `test/oversell.test.js` verifies the rule.
 
 The server's database lives in `data/ticketing.db` (set `DATABASE_PATH` to use another file). Database files are ignored by Git. The schema, with its PRIMARY KEY, FOREIGN KEY, UNIQUE and CHECK constraints, is in `src/db/schema.sql`.
+
+## Builds 6–8: run the app
+
+Use Node 22.13 or newer. No package installation is needed.
+
+```bash
+npm test
+npm run seed       # adds sample events and demo users to data/ticketing.db
+npm start          # serves the website and API at http://localhost:3000
+```
+
+The seed command skips an existing database that already contains events. When
+it creates the demo users, it prints a generated password once; the default
+emails are `organizer@example.test`, `attendee@example.test`, and
+`staff@example.test`. Alternatively, sign up in the app and choose attendee,
+organizer, or staff. The chosen role controls which pages are shown; the API
+still checks permissions on every request.
+
+The server expires unpaid booking holds and waitlist offers in its background
+maintenance job. These environment variables are optional; the values shown
+are the defaults:
+
+| Variable | Default | Purpose |
+| --- | ---: | --- |
+| `BOOKING_HOLD_MINUTES` | `10` | How long an unpaid booking holds seats |
+| `OFFER_MINUTES` | `15` | How long a waitlist offer holds seats |
+| `MAINTENANCE_INTERVAL_MS` | `30000` | Time between maintenance runs, in milliseconds |
+
+Put overrides in `.env` or set them in the shell before `npm start`.

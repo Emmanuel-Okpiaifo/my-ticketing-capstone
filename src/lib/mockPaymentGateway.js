@@ -16,12 +16,23 @@ export function createMockPaymentGateway() {
       return { success: true, transactionId };
     },
 
-    async refund({ transactionId, amountCents }) {
-      const charge = charges.get(transactionId);
+    async refund({ transactionId, amountCents, chargedCents }) {
+      if (
+        typeof transactionId !== 'string' ||
+        transactionId === '' ||
+        !Number.isSafeInteger(amountCents) ||
+        amountCents < 0
+      ) {
+        return { success: false };
+      }
+
+      let charge = charges.get(transactionId);
+      if (!charge && Number.isSafeInteger(chargedCents) && chargedCents >= 0) {
+        charge = { amountCents: chargedCents, refundedCents: 0 };
+        charges.set(transactionId, charge);
+      }
       if (
         !charge ||
-        !Number.isSafeInteger(amountCents) ||
-        amountCents < 0 ||
         charge.refundedCents + amountCents > charge.amountCents
       ) {
         return { success: false };

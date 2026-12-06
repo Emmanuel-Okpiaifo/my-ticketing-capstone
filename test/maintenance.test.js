@@ -165,6 +165,11 @@ test('opening a legacy bookings table adds all Build 8 columns', (t) => {
       payment_id TEXT
     )
   `);
+  legacy.prepare(`
+    INSERT INTO bookings (
+      id, reference, user_id, event_id, tier_id, quantity, total_cents, status, payment_id
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run('legacy-booking', 'LEGACY-BOOKING', 'legacy-user', 'legacy-event', 'legacy-tier', 1, 2000, 'pending', null);
   legacy.close();
 
   const database = openDatabase(databasePath);
@@ -173,6 +178,11 @@ test('opening a legacy bookings table adds all Build 8 columns', (t) => {
     for (const name of ['created_at', 'paid_at', 'cancelled_at', 'cancel_reason', 'refund_cents']) {
       assert.ok(columns.some((column) => column.name === name), `Missing ${name}`);
     }
+    const migrated = database.prepare(
+      'SELECT created_at FROM bookings WHERE reference = ?',
+    ).get('LEGACY-BOOKING');
+    assert.equal(typeof migrated.created_at, 'string');
+    assert.ok(Number.isFinite(Date.parse(migrated.created_at)));
   } finally {
     closeDatabase(database);
   }

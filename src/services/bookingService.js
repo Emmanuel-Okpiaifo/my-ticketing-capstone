@@ -113,6 +113,7 @@ export function createBookingService(
     return paymentGateway.refund({
       transactionId: booking.paymentId,
       amountCents,
+      chargedCents: booking.totalCents,
     });
   }
 
@@ -277,17 +278,21 @@ export function createBookingService(
             refund = await refundPayment({ ...booking, paymentId: result.transactionId }, booking.totalCents);
           } catch {
             throw new DomainError(
-              'The charge could not be refunded after the booking expired.',
+              'The charge could not be refunded after the booking changed.',
               'REFUND_FAILED',
             );
           }
           if (!refund?.success) {
             throw new DomainError(
-              'The charge could not be refunded after the booking expired.',
+              'The charge could not be refunded after the booking changed.',
               'REFUND_FAILED',
             );
           }
-          throw bookingExpiredError();
+          const currentBooking = await repository.getBooking(reference);
+          if (currentBooking?.cancelReason === 'expired') {
+            throw bookingExpiredError();
+          }
+          throw new DomainError('Booking was cancelled', 'INVALID_STATE');
         }
         return repository.getBooking(reference);
       } finally {
@@ -372,6 +377,15 @@ export function createBookingService(
         throw new DomainError(`Booking "${reference}" was not found.`, 'NOT_FOUND');
       }
       requireBookingOwner(booking, userId);
+      if (booking.status !== 'pending' && booking.status !== 'paid') {
+        return {
+          reference,
+          status: booking.status,
+          amountCents: booking.totalCents,
+          percent: 0,
+          refundCents: booking.refundCents ?? 0,
+        };
+      }
       if (booking.status === 'pending') {
         return {
           reference,

@@ -34,7 +34,11 @@ export function createWaitlistService({ repository, seatService, bookingService,
   ) {
     throw new TypeError('A repository with waitlist methods is required.');
   }
-  if (typeof seatService?.freeSeats !== 'function' || typeof seatService?.expireOffer !== 'function') {
+  if (
+    typeof seatService?.freeSeats !== 'function' ||
+    typeof seatService?.offerToWaitlist !== 'function' ||
+    typeof seatService?.expireOffer !== 'function'
+  ) {
     throw new TypeError('A seat service with offer methods is required.');
   }
   if (typeof bookingService?.createForHeldSeats !== 'function') {
@@ -99,6 +103,7 @@ export function createWaitlistService({ repository, seatService, bookingService,
         throw error;
       }
 
+      await seatService.offerToWaitlist(entry.eventId, entry.tierId);
       const saved = await repository.findWaitlistEntry(entry.id);
       return { ...saved, position: await positionFor(saved) };
     },

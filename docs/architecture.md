@@ -4,10 +4,15 @@
 
 ```mermaid
 flowchart TB
-  routes[HTTP routes] --> services[Services]
-  services --> rules[Domain rules]
+  routes[HTTP routes and role guards] --> services[Event, booking, waitlist and auth services]
+  services --> rules[Domain rules and refund policy]
   services --> repositories[Repositories]
   repositories --> data[(Data store)]
+  maintenance[Maintenance job] --> services
+  maintenance --> repositories
+  booking[Booking service] --> gateway[Mock payment gateway]
+  waitlist[Waitlist service] --> seats[Seat service]
+  seats --> repositories
 ```
 
 - **Routes** may translate HTTP requests and responses; they may not contain business rules or access data directly.
@@ -30,6 +35,7 @@ erDiagram
     string name
     string email
     string role
+    string password_hash
   }
   EVENTS {
     string id PK
@@ -38,7 +44,7 @@ erDiagram
     string city
     string venue
     datetime starts_at
-    string status
+    boolean published
   }
   TICKET_TIERS {
     string id PK
@@ -54,10 +60,27 @@ erDiagram
     string tier_id FK
     string reference
     integer quantity
-    integer amount_cents
+    integer total_cents
     string status
     datetime created_at
+    datetime paid_at
+    datetime cancelled_at
+    string cancel_reason
+    integer refund_cents
   }
+  WAITLIST_ENTRIES {
+    string id PK
+    string event_id FK
+    string tier_id FK
+    string user_id FK
+    integer quantity
+    string status
+    datetime created_at
+    datetime offered_at
+    datetime offer_expires_at
+  }
+  USERS ||--o{ WAITLIST_ENTRIES : joins
+  TICKET_TIERS ||--o{ WAITLIST_ENTRIES : queues
 ```
 
 ## Booking life cycle
@@ -74,3 +97,33 @@ stateDiagram-v2
   refunded --> [*]
   checked_in --> [*]
 ```
+
+## Authentication and authorization
+
+Signup hashes passwords with Node's built-in `scrypt`; login verifies the hash
+and issues a signed bearer token. HTTP role guards verify the token and load the
+current user before protected routes run. Services also enforce ownership for
+organizer events and attendee bookings. The role stored in the browser is for
+navigation only and is not an authorization check.
+
+## Refunds and waitlists
+
+The booking service applies the refund policy at cancellation and uses
+compare-and-set status transitions so concurrent cancellations can release
+seats and issue refunds only once. The mock gateway tracks refunds and refuses
+refunds greater than the original charge; the charged total is supplied when
+an older transaction is refunded after a server restart.
+
+The waitlist service queues entries in creation order. When seats are freed,
+the seat service reserves seats for the first entry and creates a timed offer.
+An unaccepted offer expires through the same seat-release path and the next
+entry is considered. Offers therefore hold seats rather than merely notifying
+the attendee.
+
+## Maintenance
+
+The server schedules `runMaintenance` at `MAINTENANCE_INTERVAL_MS`. Each run
+expires pending bookings past `BOOKING_HOLD_MINUTES` and offers past
+`OFFER_MINUTES`; status transitions ensure seats are released only by the
+worker that wins the transition. The interval is unreferenced so it does not
+keep the process alive and is cleared when the server closes.
