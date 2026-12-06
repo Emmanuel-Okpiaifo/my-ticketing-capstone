@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111312">
+    <meta name="description" content="Create and manage your Gather events.">
+    <title>My events — Gather</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <script type="module" src="/js/pages/organizer.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Gather home"><span class="brand-mark" aria-hidden="true">g</span>gather<span class="brand-period">.</span></a>
+      <nav id="nav" class="site-nav" aria-label="Main navigation"></nav>
+      <span class="header-note"><span class="live-dot" aria-hidden="true"></span> Find your people</span>
+    </header>
+    <main class="page-main organizer-main">
+      <p id="organizer-loading" class="loading-message" role="status">Loading your organizer space…</p>
+      <p id="organizer-error" class="status-message error-message" role="alert" hidden></p>
+      <section id="organizer-login" class="form-panel role-prompt" hidden aria-labelledby="organizer-login-title">
+        <h1 id="organizer-login-title" class="page-title">Make something happen.</h1>
+        <p>Log in with an organizer account to create and manage events.</p>
+        <a class="button button-primary" href="/login.html?next=%2Forganizer.html">Log in</a>
+      </section>
+      <div id="organizer-content" hidden>
+        <section class="organizer-intro" aria-labelledby="organizer-title">
+          <p class="eyebrow"><span class="eyebrow-line"></span> YOUR STAGE</p>
+          <h1 id="organizer-title" class="page-title">Make room for a good time.</h1>
+          <p>Bring people together. Start with the details, add tickets, then publish when you're ready.</p>
+        </section>
+        <section class="form-panel create-event-panel" aria-labelledby="create-event-title">
+          <h2 id="create-event-title" class="panel-title">Create an event</h2>
+          <form id="create-event-form" class="organizer-form">
+            <div class="filter-field">
+              <label for="event-title-input">Event title</label>
+              <input id="event-title-input" name="title" type="text" required>
+            </div>
+            <div class="filter-field">
+              <label for="event-city-input">City</label>
+              <input id="event-city-input" name="city" type="text" required>
+            </div>
+            <div class="filter-field">
+              <label for="event-venue-input">Venue</label>
+              <input id="event-venue-input" name="venue" type="text" required>
+            </div>
+            <div class="filter-field">
+              <label for="event-start-input">Start date and time</label>
+              <input id="event-start-input" name="startsAt" type="datetime-local" required>
+            </div>
+            <button class="button button-primary" type="submit">Create draft</button>
+          </form>
+        </section>
+        <section class="organizer-events-section" aria-labelledby="my-events-title">
+          <div class="section-heading page-heading">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-line"></span> YOUR LINEUP</p>
+              <h2 id="my-events-title" class="page-title">My events.</h2>
+            </div>
+          </div>
+          <div id="my-event-list" class="organizer-event-list" aria-live="polite"></div>
+        </section>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="/"><span class="brand-mark" aria-hidden="true">g</span>gather<span class="brand-period">.</span></a>
+      <p>Less scrolling. More stories.</p>
+      <span>MADE FOR SHOWING UP <span class="accent-text">✳</span></span>
+    </footer>
+  </body>
+</html>

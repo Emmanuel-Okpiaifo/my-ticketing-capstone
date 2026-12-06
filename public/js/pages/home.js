@@ -1,4 +1,5 @@
 import { listEvents } from '../api.js';
+import { renderNav } from '../nav.js';
 import { el, eventArtClass, formatDate, formatMoney } from '../ui.js';
 
 const form = document.querySelector('#event-filters');
@@ -6,6 +7,8 @@ const eventList = document.querySelector('#event-list');
 const resultsCount = document.querySelector('#results-count');
 const errorMessage = document.querySelector('#home-error');
 let requestVersion = 0;
+
+renderNav();
 
 function showError(message) {
   errorMessage.textContent = message;

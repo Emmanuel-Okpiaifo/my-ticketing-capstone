@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { request as httpRequest } from 'node:http';
 import { createHttpServer } from '../src/http/app.js';
+import { createMemoryRepository } from '../src/repositories/memory.js';
+import { addUser, bearer, TEST_AUTH_SECRET } from './helpers/auth.js';
 
 function request(server, { method = 'GET', path = '/', body, headers = {} } = {}) {
   const { port } = server.address();
@@ -26,7 +28,16 @@ function request(server, { method = 'GET', path = '/', body, headers = {} } = {}
 }
 
 async function startServer(t, options) {
-  const server = createHttpServer(options);
+  const repository = createMemoryRepository();
+  for (const [id, role] of [
+    ['organizer-1', 'organizer'],
+    ['another-organizer', 'organizer'],
+    ['attendee-1', 'attendee'],
+    ['another-attendee', 'attendee'],
+  ]) {
+    await addUser(repository, id, role);
+  }
+  const server = createHttpServer({ ...options, repository, authSecret: TEST_AUTH_SECRET });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(0, '127.0.0.1', resolve);
@@ -53,8 +64,8 @@ test('Build 4 API supports event publishing, search, booking, payment retry, and
       },
     },
   });
-  const organizer = { 'x-user-id': 'organizer-1', 'content-type': 'application/json' };
-  const attendee = { 'x-user-id': 'attendee-1', 'content-type': 'application/json' };
+  const organizer = { authorization: bearer('organizer-1', 'organizer'), 'content-type': 'application/json' };
+  const attendee = { authorization: bearer('attendee-1', 'attendee'), 'content-type': 'application/json' };
 
   const created = await request(server, {
     method: 'POST',
@@ -89,7 +100,7 @@ test('Build 4 API supports event publishing, search, booking, payment retry, and
   const published = await request(server, {
     method: 'POST',
     path: `/api/events/${event.id}/publish`,
-    headers: { 'x-user-id': 'organizer-1' },
+    headers: { authorization: bearer('organizer-1', 'organizer') },
   });
   assert.equal(published.statusCode, 200);
   assert.equal(parse(published).status, 'published');
@@ -123,7 +134,7 @@ test('Build 4 API supports event publishing, search, booking, payment retry, and
   const forbiddenPayment = await request(server, {
     method: 'POST',
     path: `/api/bookings/${booking.reference}/pay`,
-    headers: { 'x-user-id': 'another-attendee', 'content-type': 'application/json' },
+    headers: { authorization: bearer('another-attendee', 'attendee'), 'content-type': 'application/json' },
     body: JSON.stringify({ paymentToken: 'tok_success' }),
   });
   assert.equal(forbiddenPayment.statusCode, 403);
@@ -153,7 +164,7 @@ test('Build 4 API supports event publishing, search, booking, payment retry, and
   const paidCancellation = await request(server, {
     method: 'POST',
     path: `/api/bookings/${booking.reference}/cancel`,
-    headers: { 'x-user-id': 'attendee-1' },
+    headers: { authorization: bearer('attendee-1', 'attendee') },
   });
   assert.equal(paidCancellation.statusCode, 409);
   assert.equal(parse(paidCancellation).error.code, 'INVALID_STATE');
@@ -170,7 +181,7 @@ test('Build 4 API supports event publishing, search, booking, payment retry, and
   const cancelled = await request(server, {
     method: 'POST',
     path: `/api/bookings/${unpaidBooking.reference}/cancel`,
-    headers: { 'x-user-id': 'attendee-1' },
+    headers: { authorization: bearer('attendee-1', 'attendee') },
   });
   assert.equal(cancelled.statusCode, 200);
   assert.equal(parse(cancelled).status, 'cancelled');
@@ -196,13 +207,13 @@ test('API returns consistent errors for missing identity, invalid JSON, and inva
   assert.equal(unauthenticated.statusCode, 401);
   assert.deepEqual(parse(unauthenticated).error, {
     code: 'UNAUTHENTICATED',
-    message: 'The x-user-id header is required.',
+    message: 'Log in first.',
   });
 
   const invalidJson = await request(server, {
     method: 'POST',
     path: '/api/events',
-    headers: { 'x-user-id': 'organizer-1', 'content-type': 'application/json' },
+    headers: { authorization: bearer('organizer-1', 'organizer'), 'content-type': 'application/json' },
     body: '{',
   });
   assert.equal(invalidJson.statusCode, 400);
@@ -222,7 +233,7 @@ test('API refuses publishing an event without a tier and reports unknown routes 
   const created = await request(server, {
     method: 'POST',
     path: '/api/events',
-    headers: { 'x-user-id': 'organizer-1', 'content-type': 'application/json' },
+    headers: { authorization: bearer('organizer-1', 'organizer'), 'content-type': 'application/json' },
     body: JSON.stringify({
       title: 'No tickets',
       city: 'Lagos',
@@ -235,7 +246,7 @@ test('API refuses publishing an event without a tier and reports unknown routes 
   const publish = await request(server, {
     method: 'POST',
     path: `/api/events/${event.id}/publish`,
-    headers: { 'x-user-id': 'organizer-1' },
+    headers: { authorization: bearer('organizer-1', 'organizer') },
   });
   assert.equal(publish.statusCode, 409);
   assert.equal(parse(publish).error.code, 'INVALID_STATE');
@@ -265,7 +276,7 @@ test('concurrent payments charge a booking only once', async (t) => {
     },
   });
 
-  const organizer = { 'x-user-id': 'organizer-1', 'content-type': 'application/json' };
+  const organizer = { authorization: bearer('organizer-1', 'organizer'), 'content-type': 'application/json' };
   const eventResponse = await request(server, {
     method: 'POST',
     path: '/api/events',
@@ -288,19 +299,19 @@ test('concurrent payments charge a booking only once', async (t) => {
   await request(server, {
     method: 'POST',
     path: `/api/events/${event.id}/publish`,
-    headers: { 'x-user-id': 'organizer-1' },
+    headers: { authorization: bearer('organizer-1', 'organizer') },
   });
   const bookingResponse = await request(server, {
     method: 'POST',
     path: '/api/bookings',
-    headers: { 'x-user-id': 'attendee-1', 'content-type': 'application/json' },
+    headers: { authorization: bearer('attendee-1', 'attendee'), 'content-type': 'application/json' },
     body: JSON.stringify({ tierId: tier.id, quantity: 1 }),
   });
   const booking = parse(bookingResponse);
   const payRequest = () => request(server, {
     method: 'POST',
     path: `/api/bookings/${booking.reference}/pay`,
-    headers: { 'x-user-id': 'attendee-1', 'content-type': 'application/json' },
+    headers: { authorization: bearer('attendee-1', 'attendee'), 'content-type': 'application/json' },
     body: JSON.stringify({ paymentToken: 'tok_success' }),
   });
 
@@ -327,7 +338,7 @@ test('event organizer can unpublish an event but other users cannot', async (t) 
   const eventResponse = await request(server, {
     method: 'POST',
     path: '/api/events',
-    headers: { 'x-user-id': 'organizer-1', 'content-type': 'application/json' },
+    headers: { authorization: bearer('organizer-1', 'organizer'), 'content-type': 'application/json' },
     body: JSON.stringify({
       title: 'Unpublish test',
       city: 'Lagos',
@@ -339,19 +350,19 @@ test('event organizer can unpublish an event but other users cannot', async (t) 
   await request(server, {
     method: 'POST',
     path: `/api/events/${event.id}/tiers`,
-    headers: { 'x-user-id': 'organizer-1', 'content-type': 'application/json' },
+    headers: { authorization: bearer('organizer-1', 'organizer'), 'content-type': 'application/json' },
     body: JSON.stringify({ name: 'General', priceCents: 500, capacity: 2 }),
   });
   await request(server, {
     method: 'POST',
     path: `/api/events/${event.id}/publish`,
-    headers: { 'x-user-id': 'organizer-1' },
+    headers: { authorization: bearer('organizer-1', 'organizer') },
   });
 
   const forbidden = await request(server, {
     method: 'POST',
     path: `/api/events/${event.id}/unpublish`,
-    headers: { 'x-user-id': 'another-organizer' },
+    headers: { authorization: bearer('another-organizer', 'organizer') },
   });
   assert.equal(forbidden.statusCode, 403);
   assert.equal(parse(forbidden).error.code, 'FORBIDDEN');
@@ -360,7 +371,7 @@ test('event organizer can unpublish an event but other users cannot', async (t) 
   const unpublished = await request(server, {
     method: 'POST',
     path: `/api/events/${event.id}/unpublish`,
-    headers: { 'x-user-id': 'organizer-1' },
+    headers: { authorization: bearer('organizer-1', 'organizer') },
   });
   assert.equal(unpublished.statusCode, 200);
   assert.equal(parse(unpublished).status, 'draft');

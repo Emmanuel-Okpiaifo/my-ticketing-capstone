@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
-import { createBooking, getEvent, listEvents, pay } from '../public/js/api.js';
+import { createBooking, getEvent, listEvents, pay } from '../public/js/mockApi.js';
 import { formatCountdown, formatDate, formatMoney } from '../public/js/ui.js';
 
 test('formatMoney formats whole cents as Nigerian naira', () => {

@@ -12,10 +12,7 @@
   <body>
     <header class="site-header">
       <a class="brand" href="/" aria-label="Gather home"><span class="brand-mark" aria-hidden="true">g</span>gather<span class="brand-period">.</span></a>
-      <nav class="site-nav" aria-label="Main navigation">
-        <a class="nav-link" href="/">Discover</a>
-        <a class="nav-link nav-link-active" href="/">Events</a>
-      </nav>
+      <nav id="nav" class="site-nav" aria-label="Main navigation"></nav>
       <span class="header-note"><span class="live-dot" aria-hidden="true"></span> Find your people</span>
     </header>
 
@@ -56,7 +53,7 @@
             <p class="eyebrow"><span class="eyebrow-line"></span> ALMOST THERE</p>
             <h2 id="checkout-title">Your seats are <span class="accent-text">on hold.</span></h2>
             <p id="booking-summary" class="checkout-summary"></p>
-            <p class="hold-timer">Hold expires in <strong id="hold-countdown" aria-live="polite">10:00</strong></p>
+            <p id="hold-message" class="hold-timer">Hold expires in <strong id="hold-countdown" aria-live="polite">10:00</strong></p>
             <p id="hold-ended" class="status-message error-message" role="alert" hidden>Your ticket hold has ended. Please choose your tickets again.</p>
           </div>
           <form id="payment-form" class="payment-form">

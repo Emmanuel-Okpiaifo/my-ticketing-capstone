@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111312">
+    <meta name="description" content="Your Gather event bookings.">
+    <title>My tickets — Gather</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <script type="module" src="/js/pages/tickets.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Gather home"><span class="brand-mark" aria-hidden="true">g</span>gather<span class="brand-period">.</span></a>
+      <nav id="nav" class="site-nav" aria-label="Main navigation"></nav>
+      <span class="header-note"><span class="live-dot" aria-hidden="true"></span> Find your people</span>
+    </header>
+    <main class="page-main">
+      <p id="tickets-loading" class="loading-message" role="status">Loading your tickets…</p>
+      <p id="tickets-error" class="status-message error-message" role="alert" hidden></p>
+      <section id="tickets-login" class="form-panel role-prompt" hidden aria-labelledby="tickets-login-title">
+        <h1 id="tickets-login-title" class="page-title">Your tickets are yours.</h1>
+        <p>Log in with an attendee account to see your bookings.</p>
+        <a class="button button-primary" href="/login.html?next=%2Ftickets.html">Log in</a>
+      </section>
+      <section id="tickets-content" hidden aria-labelledby="tickets-title">
+        <div class="section-heading page-heading">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-line"></span> YOUR PLANS</p>
+            <h1 id="tickets-title" class="page-title">My tickets.</h1>
+          </div>
+          <p class="section-aside">Every good story<br>starts with showing up.</p>
+        </div>
+        <div id="booking-list" class="booking-list" aria-live="polite"></div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="/"><span class="brand-mark" aria-hidden="true">g</span>gather<span class="brand-period">.</span></a>
+      <p>Less scrolling. More stories.</p>
+      <span>MADE FOR SHOWING UP <span class="accent-text">✳</span></span>
+    </footer>
+  </body>
+</html>

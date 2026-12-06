@@ -1,146 +1,182 @@
-# Build 4 in-memory API
+# API examples
 
-Start the API from the project root:
+Start the server with `npm start`. The API listens at `http://localhost:3000`.
+Set `AUTH_SECRET` in `.env` for tokens that remain valid after a server
+restart. Copy the `token` returned by signup or login into `TOKEN` before
+calling protected routes. The signup and login endpoints are public; their
+examples still include the Authorization header for consistency.
 
 ```bash
-npm start
+TOKEN=''
 ```
 
-It listens at `http://localhost:3000`. Data is held in memory and is cleared
-when the server stops. Until Build 7 adds login, send an `x-user-id` header on
-requests that create or manage a resource. Use the same id to manage an event
-and to pay for or cancel a booking you created.
+## Sign up and log in
 
-The examples use `curl` and shell variables. Copy each returned `id` or
-`reference` into the corresponding variable before continuing.
+Create an organizer account:
 
-## 1. Create an event
+```bash
+curl -i -X POST http://localhost:3000/api/auth/signup \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' \
+  -d '{"name":"Event Organizer","email":"organizer@example.test","password":"change-this-password","role":"organizer"}'
+```
+
+Copy the returned token to `TOKEN`, or log in to get a new one:
+
+```bash
+curl -i -X POST http://localhost:3000/api/auth/login \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' \
+  -d '{"email":"organizer@example.test","password":"change-this-password"}'
+```
+
+```bash
+TOKEN='paste-organizer-token-here'
+```
+
+Get the current user's profile:
+
+```bash
+curl -i http://localhost:3000/api/auth/me \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+## Create and publish an event
 
 ```bash
 curl -i -X POST http://localhost:3000/api/events \
+  -H "Authorization: Bearer $TOKEN" \
   -H 'content-type: application/json' \
-  -H 'x-user-id: organizer-1' \
-  -d '{"title":"Lagos Tech Meetup","city":"Lagos","venue":"Landmark Centre","startsAt":"2026-12-05T17:00:00Z"}'
+  -d '{"title":"Lagos Tech Meetup","city":"Lagos","venue":"Landmark Centre","startsAt":"2027-03-20T17:00:00Z"}'
 ```
 
-The response contains the event `id` and starts in draft state. Set
-`EVENT_ID` to that value (replace the placeholder with the copied id):
+Set `EVENT_ID` to the returned event id:
 
 ```bash
 EVENT_ID='paste-event-id-here'
 ```
 
-## 2. Add a ticket tier
+Add a tier. `priceCents` is a whole number of cents:
 
 ```bash
 curl -i -X POST "http://localhost:3000/api/events/$EVENT_ID/tiers" \
+  -H "Authorization: Bearer $TOKEN" \
   -H 'content-type: application/json' \
-  -H 'x-user-id: organizer-1' \
   -d '{"name":"General","priceCents":500000,"capacity":100}'
 ```
 
-`priceCents` is a whole number of cents (or kobo). The response contains the
-tier `id`; set `TIER_ID` to it.
-
-```bash
-TIER_ID='paste-tier-id-here'
-```
-
-## 3. Publish the event
+Publish or unpublish the event:
 
 ```bash
 curl -i -X POST "http://localhost:3000/api/events/$EVENT_ID/publish" \
-  -H 'x-user-id: organizer-1'
+  -H "Authorization: Bearer $TOKEN"
 ```
-
-An event needs at least one tier before it can be published.
-
-Unpublish the event (only its organizer may do this):
 
 ```bash
 curl -i -X POST "http://localhost:3000/api/events/$EVENT_ID/unpublish" \
-  -H 'x-user-id: organizer-1'
+  -H "Authorization: Bearer $TOKEN"
 ```
 
-The event is removed from public search results. Publish it again before
-continuing with the booking examples.
-
-## 4. Search published events
-
-All query parameters are optional: `q`, `city`, `from`, `to`,
-`maxPriceCents`, `onlyAvailable` (`true` or `false`), and `sort` (`date`,
-`price`, or `availability`).
+List your events, including drafts:
 
 ```bash
-curl -i 'http://localhost:3000/api/events?city=lagos&maxPriceCents=600000&sort=price'
+curl -i http://localhost:3000/api/my/events \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
-The response is `{"events":[...]}`. Draft events are not included.
+## Browse events
 
-## 5. Book tickets
+Search, filter and sort published events. Query parameters are optional:
+`q`, `city`, `from`, `to`, `maxPriceCents`, `onlyAvailable` and `sort`
+(`date`, `price` or `availability`).
 
 ```bash
-curl -i -X POST http://localhost:3000/api/bookings \
+curl -i 'http://localhost:3000/api/events?city=lagos&maxPriceCents=600000&sort=price' \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+Get one event. Anyone can see a published event; only its organizer can see
+its draft:
+
+```bash
+curl -i "http://localhost:3000/api/events/$EVENT_ID" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+## Book and manage tickets
+
+Sign up as an attendee:
+
+```bash
+curl -i -X POST http://localhost:3000/api/auth/signup \
+  -H "Authorization: Bearer $TOKEN" \
   -H 'content-type: application/json' \
-  -H 'x-user-id: attendee-1' \
+  -d '{"name":"Event Attendee","email":"attendee@example.test","password":"change-this-password","role":"attendee"}'
+```
+
+Or log in to an existing attendee account:
+
+```bash
+curl -i -X POST http://localhost:3000/api/auth/login \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' \
+  -d '{"email":"attendee@example.test","password":"change-this-password"}'
+```
+
+Set `TOKEN` to the attendee's returned token. Book tickets using a tier id
+from the event response:
+
+```bash
+TOKEN='paste-attendee-token-here'
+TIER_ID='paste-tier-id-here'
+curl -i -X POST http://localhost:3000/api/bookings \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' \
   -d "{\"tierId\":\"$TIER_ID\",\"quantity\":2}"
 ```
 
-The response contains a pending booking, `totalCents`, and a `reference`; set
-`REFERENCE` to the returned reference. A booking can contain 1 to 10 tickets.
-Replace the placeholder with the copied reference:
+Set `REFERENCE` to the returned booking reference:
 
 ```bash
 REFERENCE='paste-booking-reference-here'
 ```
 
-## 6. Pay for the booking
-
-The mock payment accepts `tok_success` and `tok_declined`. It never receives a
-card number. A decline leaves the booking pending, so you can retry:
+The mock gateway accepts `tok_success` or `tok_declined`; a declined payment
+leaves the booking pending so it can be retried:
 
 ```bash
 curl -i -X POST "http://localhost:3000/api/bookings/$REFERENCE/pay" \
+  -H "Authorization: Bearer $TOKEN" \
   -H 'content-type: application/json' \
-  -H 'x-user-id: attendee-1' \
-  -d '{"paymentToken":"tok_declined"}'
-```
-
-That call returns `PAYMENT_DECLINED`. Pay successfully with:
-
-```bash
-curl -i -X POST "http://localhost:3000/api/bookings/$REFERENCE/pay" \
-  -H 'content-type: application/json' \
-  -H 'x-user-id: attendee-1' \
   -d '{"paymentToken":"tok_success"}'
 ```
 
-The response has `"status":"paid"`. A booking can only be paid by its
-attendee; trying to pay again is rejected without charging again.
-
-## 7. Cancel an unpaid booking
-
-Create a second booking as in step 5 and set `REFERENCE` to its reference.
-Cancel it while it is still pending:
+Cancel a pending booking:
 
 ```bash
 curl -i -X POST "http://localhost:3000/api/bookings/$REFERENCE/cancel" \
-  -H 'x-user-id: attendee-1'
+  -H "Authorization: Bearer $TOKEN"
 ```
 
-Only pending bookings can be cancelled in this build. Their seats are returned
-to the tier.
-
-## Errors and health
-
-Errors have the same JSON shape, for example:
-
-```json
-{"error":{"code":"SOLD_OUT","message":"Only 1 ticket(s) remain in the \"General\" tier."}}
-```
-
-Check that the server is running:
+List your bookings:
 
 ```bash
-curl -i http://localhost:3000/health
+curl -i http://localhost:3000/api/bookings \
+  -H "Authorization: Bearer $TOKEN"
 ```
+
+Get one of your bookings:
+
+```bash
+curl -i "http://localhost:3000/api/bookings/$REFERENCE" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+Check server health:
+
+```bash
+curl -i http://localhost:3000/health \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+API errors use the shape `{"error":{"code":"...","message":"..."}}`.

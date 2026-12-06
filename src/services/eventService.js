@@ -127,5 +127,27 @@ export function createEventService(repository) {
       const sortBy = query.get('sort') ?? 'date';
       return searchEvents(summaries, criteria, sortBy).map(summaryForApi);
     },
+
+    async get(eventId, userId) {
+      const event = await repository.getEvent(eventId);
+      if (!event || (!event.published && event.organizerId !== userId)) {
+        throw new DomainError(`Event "${eventId}" was not found.`, 'NOT_FOUND');
+      }
+      const domainStore = createStore();
+      domainStore.events.set(event.id, event);
+      const summary = listEventSummaries(domainStore, { publishedOnly: false })[0];
+      return summaryForApi(summary);
+    },
+
+    async listForOrganizer(organizerId) {
+      const domainStore = createStore();
+      const events = await repository.listEvents();
+      for (const event of events) {
+        if (event.organizerId === organizerId) {
+          domainStore.events.set(event.id, event);
+        }
+      }
+      return listEventSummaries(domainStore, { publishedOnly: false }).map(summaryForApi);
+    },
   };
 }

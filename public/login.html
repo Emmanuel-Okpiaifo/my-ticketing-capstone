@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111312">
+    <meta name="description" content="Log in or create a Gather account.">
+    <title>Log in — Gather</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <script type="module" src="/js/pages/login.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Gather home"><span class="brand-mark" aria-hidden="true">g</span>gather<span class="brand-period">.</span></a>
+      <nav id="nav" class="site-nav" aria-label="Main navigation"></nav>
+      <span class="header-note"><span class="live-dot" aria-hidden="true"></span> Find your people</span>
+    </header>
+    <main class="page-main auth-main">
+      <p id="login-loading" class="loading-message" role="status">Preparing your account forms…</p>
+      <p id="login-error" class="status-message error-message" role="alert" hidden></p>
+      <p id="login-status" class="status-message success-message" role="status" hidden></p>
+      <div id="auth-forms" class="auth-grid" hidden>
+        <section class="form-panel" aria-labelledby="login-title">
+          <p class="eyebrow"><span class="eyebrow-line"></span> WELCOME BACK</p>
+          <h1 id="login-title" class="page-title">Log in.</h1>
+          <form id="login-form" class="stacked-form">
+            <div class="filter-field">
+              <label for="login-email">Email</label>
+              <input id="login-email" name="email" type="email" autocomplete="email" required>
+            </div>
+            <div class="filter-field">
+              <label for="login-password">Password</label>
+              <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <button class="button button-primary" type="submit">Log in</button>
+          </form>
+        </section>
+        <section class="form-panel" aria-labelledby="signup-title">
+          <p class="eyebrow"><span class="eyebrow-line"></span> FIND YOUR PEOPLE</p>
+          <h2 id="signup-title" class="page-title">Create an account.</h2>
+          <form id="signup-form" class="stacked-form">
+            <div class="filter-field">
+              <label for="signup-name">Name</label>
+              <input id="signup-name" name="name" type="text" autocomplete="name" required>
+            </div>
+            <div class="filter-field">
+              <label for="signup-email">Email</label>
+              <input id="signup-email" name="email" type="email" autocomplete="email" required>
+            </div>
+            <div class="filter-field">
+              <label for="signup-password">Password</label>
+              <input id="signup-password" name="password" type="password" minlength="8" autocomplete="new-password" required>
+            </div>
+            <div class="filter-field">
+              <label for="signup-role">Account type</label>
+              <select id="signup-role" name="role" required>
+                <option value="attendee">Attendee</option>
+                <option value="organizer">Organizer</option>
+                <option value="staff">Staff</option>
+              </select>
+            </div>
+            <button class="button button-primary" type="submit">Create account</button>
+          </form>
+        </section>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="/"><span class="brand-mark" aria-hidden="true">g</span>gather<span class="brand-period">.</span></a>
+      <p>Less scrolling. More stories.</p>
+      <span>MADE FOR SHOWING UP <span class="accent-text">✳</span></span>
+    </footer>
+  </body>
+</html>

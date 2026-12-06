@@ -14,3 +14,4 @@ function parsePort(value) {
 
 export const PORT = parsePort(process.env.PORT);
 export const DATABASE_PATH = process.env.DATABASE_PATH ?? path.resolve('data', 'ticketing.db');
+export const AUTH_SECRET = process.env.AUTH_SECRET || undefined;

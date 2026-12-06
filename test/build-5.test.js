@@ -7,6 +7,7 @@ import test from 'node:test';
 import { closeDatabase, openDatabase } from '../src/db/connection.js';
 import { createHttpServer } from '../src/http/app.js';
 import { createSQLiteRepository } from '../src/repositories/sqlite.js';
+import { addUser, bearer, TEST_AUTH_SECRET } from './helpers/auth.js';
 
 function request(server, { method = 'GET', path: requestPath = '/', body, headers = {} } = {}) {
   const { port } = server.address();
@@ -60,13 +61,14 @@ test('SQLite constraints and Build 4 API data persist after a server restart', a
 
   database = openDatabase(databasePath);
   let repository = createSQLiteRepository(database);
-  server = createHttpServer({ repository });
+  await addUser(repository, 'sqlite-organizer', 'organizer');
+  server = createHttpServer({ repository, authSecret: TEST_AUTH_SECRET });
   await listen(server);
 
   const eventResponse = await request(server, {
     method: 'POST',
     path: '/api/events',
-    headers: { 'x-user-id': 'sqlite-organizer', 'content-type': 'application/json' },
+    headers: { authorization: bearer('sqlite-organizer', 'organizer'), 'content-type': 'application/json' },
     body: JSON.stringify({
       title: 'Persistent event',
       city: 'Lagos',
@@ -80,7 +82,7 @@ test('SQLite constraints and Build 4 API data persist after a server restart', a
   const tierResponse = await request(server, {
     method: 'POST',
     path: `/api/events/${event.id}/tiers`,
-    headers: { 'x-user-id': 'sqlite-organizer', 'content-type': 'application/json' },
+    headers: { authorization: bearer('sqlite-organizer', 'organizer'), 'content-type': 'application/json' },
     body: JSON.stringify({ name: 'General', priceCents: 5000, capacity: 3 }),
   });
   assert.equal(tierResponse.statusCode, 201);
@@ -89,7 +91,7 @@ test('SQLite constraints and Build 4 API data persist after a server restart', a
   const publishResponse = await request(server, {
     method: 'POST',
     path: `/api/events/${event.id}/publish`,
-    headers: { 'x-user-id': 'sqlite-organizer' },
+    headers: { authorization: bearer('sqlite-organizer', 'organizer') },
   });
   assert.equal(publishResponse.statusCode, 200);
 
@@ -107,7 +109,7 @@ test('SQLite constraints and Build 4 API data persist after a server restart', a
 
   database = openDatabase(databasePath);
   repository = createSQLiteRepository(database);
-  server = createHttpServer({ repository });
+  server = createHttpServer({ repository, authSecret: TEST_AUTH_SECRET });
   await listen(server);
 
   const eventsResponse = await request(server, { path: '/api/events' });
