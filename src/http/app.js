@@ -13,7 +13,10 @@ import { createSeatService } from '../services/seatService.js';
 import { createWaitlistService } from '../services/waitlistService.js';
 import { runMaintenance } from '../jobs/maintenance.js';
 import { createAuthService } from '../services/authService.js';
+import { createCheckinService } from '../services/checkinService.js';
+import { createRateLimiter } from '../lib/rateLimit.js';
 import { createGuards } from './guards.js';
+import { applySecurityHeaders } from './securityHeaders.js';
 import { Router } from './router.js';
 import { registerApiRoutes } from './routes.js';
 
@@ -37,13 +40,18 @@ function sendJson(response, statusCode, value) {
   response.end(JSON.stringify(value));
 }
 
-function sendError(response, statusCode, code, message) {
-  sendJson(response, statusCode, { error: { code, message } });
+function sendError(response, statusCode, code, message, details) {
+  const error = { code, message };
+  if (details && typeof details === 'object') {
+    error.details = details;
+  }
+  sendJson(response, statusCode, { error });
 }
 
 function statusForError(error) {
   const statuses = {
     FORBIDDEN: 403,
+    INVALID_TICKET: 400,
     EMAIL_TAKEN: 409,
     EVENT_STARTED: 409,
     NOT_SOLD_OUT: 409,
@@ -56,6 +64,11 @@ function statusForError(error) {
     INVALID_TRANSITION: 409,
     BOOKING_EXPIRED: 410,
     NOT_FOUND: 404,
+    WRONG_EVENT: 409,
+    ALREADY_CHECKED_IN: 409,
+    TICKET_CANCELLED: 409,
+    NOT_PAID: 409,
+    RATE_LIMITED: 429,
     PAYMENT_DECLINED: 402,
     REFUND_FAILED: 502,
     PAYLOAD_TOO_LARGE: 413,
@@ -173,14 +186,28 @@ export function createApp({
   clock = systemClock,
   holdMinutes = 10,
   offerMinutes = 15,
+  ticketSecret = randomBytes(32).toString('base64url'),
+  rateLimits = {
+    login: { max: 10, windowMs: 60000 },
+    checkin: { max: 60, windowMs: 60000 },
+  },
   now = Date.now,
 } = {}) {
+  if (typeof ticketSecret !== 'string' || ticketSecret.length < 16) {
+    throw new TypeError('A ticket secret of at least 16 characters is required.');
+  }
+  if (ticketSecret === authSecret) {
+    throw new TypeError('Ticket and auth secrets must be different.');
+  }
   const guards = createGuards({ authSecret, now });
+  const loginLimiter = createRateLimiter({ ...rateLimits.login, now });
+  const checkinLimiter = createRateLimiter({ ...rateLimits.checkin, now });
   const seatService = createSeatService({ repository, clock, offerMinutes });
   const bookingService = createBookingService(repository, paymentGateway, {
     clock,
     holdMinutes,
     seatService,
+    ticketSecret,
   });
   const waitlistService = createWaitlistService({
     repository,
@@ -192,13 +219,20 @@ export function createApp({
     eventService: createEventService(repository),
     bookingService,
     waitlistService,
+    checkinService: createCheckinService({ repository, ticketSecret, clock }),
     authService: createAuthService({ repository, authSecret, now }),
   };
   const router = createApplicationRouter(services, guards);
 
   const app = async function app(request, response) {
+    applySecurityHeaders(response);
     try {
       const requestUrl = new URL(request.url, 'http://localhost');
+      if (request.method === 'POST' && requestUrl.pathname === '/api/auth/login') {
+        loginLimiter.hit(request.socket.remoteAddress ?? 'unknown');
+      } else if (request.method === 'POST' && requestUrl.pathname === '/api/checkin') {
+        checkinLimiter.hit(request.socket.remoteAddress ?? 'unknown');
+      }
       const body = await readJsonBody(request);
       const route = router.match(request.method, requestUrl.pathname);
       if (route) {
@@ -224,7 +258,10 @@ export function createApp({
       await serveStatic(response, publicDirectory, requestUrl.pathname, request.method);
     } catch (error) {
       if (error instanceof DomainError) {
-        sendError(response, statusForError(error), error.code, error.message);
+        if (error.retryAfterSeconds !== undefined) {
+          response.setHeader('Retry-After', String(error.retryAfterSeconds));
+        }
+        sendError(response, statusForError(error), error.code, error.message, error.details);
         return;
       }
       console.error(error);

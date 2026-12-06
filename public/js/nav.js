@@ -18,6 +18,8 @@ export function renderNav() {
       links.push(el('a', { className: 'nav-link', href: '/tickets.html' }, 'My tickets'));
     } else if (session.user.role === 'organizer') {
       links.push(el('a', { className: 'nav-link', href: '/organizer.html' }, 'My events'));
+    } else if (session.user.role === 'staff') {
+      links.push(el('a', { className: 'nav-link', href: '/checkin.html' }, 'Check in'));
     }
     links.push(el('span', { className: 'nav-user' }, [
       el('strong', {}, session.user.name),

@@ -43,9 +43,18 @@ export async function startApp(t, options = {}) {
           response.on('data', (chunk) => chunks.push(chunk));
           response.on('end', () => {
             const text = Buffer.concat(chunks).toString('utf8');
+            let parsedBody = null;
+            if (text) {
+              try {
+                parsedBody = JSON.parse(text);
+              } catch {
+                parsedBody = text;
+              }
+            }
             resolve({
               statusCode: response.statusCode,
-              body: text ? JSON.parse(text) : null,
+              headers: response.headers,
+              body: parsedBody,
               text,
             });
           });

@@ -15,6 +15,7 @@ function parsePort(value) {
 export const PORT = parsePort(process.env.PORT);
 export const DATABASE_PATH = process.env.DATABASE_PATH ?? path.resolve('data', 'ticketing.db');
 export const AUTH_SECRET = process.env.AUTH_SECRET || undefined;
+export const TICKET_SECRET = process.env.TICKET_SECRET || undefined;
 export const BOOKING_HOLD_MINUTES = parsePositiveInteger(process.env.BOOKING_HOLD_MINUTES, 10, 'BOOKING_HOLD_MINUTES');
 export const OFFER_MINUTES = parsePositiveInteger(process.env.OFFER_MINUTES, 15, 'OFFER_MINUTES');
 export const MAINTENANCE_INTERVAL_MS = parsePositiveInteger(

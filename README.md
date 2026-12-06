@@ -204,3 +204,24 @@ are the defaults:
 | `MAINTENANCE_INTERVAL_MS` | `30000` | Time between maintenance runs, in milliseconds |
 
 Put overrides in `.env` or set them in the shell before `npm start`.
+
+## Builds 6 to 9: run the whole app
+
+```bash
+cp .env.example .env
+# Run this twice; paste one generated value into each secret in .env.
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+# Only remove the database if it is from Build 5 or earlier.
+rm -f data/ticketing.db
+npm run seed
+npm start
+# Stop the server before running the test suite.
+npm test
+```
+
+- Build 6 adds signup, login, and server-side roles; the seed creates
+  `staff@example.test` and prints the shared demo password once.
+- Build 7 expires unpaid booking holds and waitlist offers through maintenance.
+- Build 8 adds refunds, waitlists, and time-limited ticket offers.
+- Build 9 adds signed ticket QR codes and staff check-in at `/checkin.html`;
+  see the [security checklist](docs/security-checklist.md).

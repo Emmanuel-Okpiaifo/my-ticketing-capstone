@@ -6,6 +6,7 @@ import {
   pay,
   refundPreview,
 } from '../api.js';
+import { drawQr } from '../qr.js';
 import { renderNav } from '../nav.js';
 import { getSession } from '../session.js';
 import { el, formatCountdown, formatDate, formatMoney } from '../ui.js';
@@ -82,6 +83,62 @@ function bookingCard(booking) {
       el('dd', {}, formatMoney(booking.refundCents)),
     ]));
   }
+  if ((booking.status === 'paid' || booking.status === 'checked_in') && booking.ticketCode) {
+    const canvas = el('canvas', {
+      className: 'ticket-qr',
+      'aria-label': `QR code for ticket ${booking.reference}`,
+      role: 'img',
+    });
+    drawQr(canvas, booking.ticketCode);
+    const codeId = `code-${booking.id}`;
+    const codeInput = el('input', {
+      id: codeId,
+      className: 'ticket-code-input',
+      type: 'text',
+      readOnly: true,
+      value: booking.ticketCode,
+    });
+    const copyStatus = el('small', { role: 'status' });
+    const copyButton = el('button', {
+      className: 'button button-secondary',
+      type: 'button',
+      on: {
+        click: async () => {
+          if (navigator.clipboard?.writeText) {
+            try {
+              await navigator.clipboard.writeText(booking.ticketCode);
+            } catch {
+              codeInput.select();
+            }
+          } else {
+            codeInput.select();
+          }
+          copyStatus.textContent = 'Copied';
+          setTimeout(() => {
+            copyStatus.textContent = '';
+          }, 2000);
+        },
+      },
+    }, 'Copy code');
+    details.push(el('div', { className: 'ticket-code-detail' }, [
+      el('dt', {}, 'Entry code'),
+      el('dd', {}, [
+        canvas,
+        el('label', { for: codeId }, 'Ticket code'),
+        codeInput,
+        copyButton,
+        copyStatus,
+      ]),
+    ]));
+  }
+
+  const statusText = booking.status === 'checked_in' ? 'Checked in' : booking.status;
+  if (booking.status === 'checked_in' && booking.checkedInAt) {
+    details.push(el('div', {}, [
+      el('dt', {}, 'Admission'),
+      el('dd', {}, `Checked in ${formatDate(booking.checkedInAt)}`),
+    ]));
+  }
 
   const card = el('article', { className: 'booking-card' }, [
     el('div', { className: 'booking-heading' }, [
@@ -93,7 +150,7 @@ function bookingCard(booking) {
           event.startsAt ? ` · ${formatDate(event.startsAt)}` : '',
         ]),
       ]),
-      el('span', { className: `booking-status booking-status-${booking.status}` }, booking.status),
+      el('span', { className: `booking-status booking-status-${booking.status}` }, statusText),
     ]),
     el('dl', { className: 'booking-details' }, details),
   ]);

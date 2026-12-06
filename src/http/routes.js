@@ -1,6 +1,6 @@
 export function registerApiRoutes(
   router,
-  { eventService, bookingService, waitlistService, authService },
+  { eventService, bookingService, waitlistService, authService, checkinService },
   guards,
 ) {
   router.add('POST', '/api/auth/signup', async ({ body }) => ({
@@ -11,6 +11,13 @@ export function registerApiRoutes(
     statusCode: 200,
     body: await authService.login(body),
   }));
+  router.add('POST', '/api/checkin', async ({ request, body }) => {
+    const user = guards.requireRole(request, 'staff');
+    return {
+      statusCode: 200,
+      body: await checkinService.checkIn(body, user.id),
+    };
+  });
   router.add('GET', '/api/auth/me', async ({ request }) => {
     const user = guards.requireUser(request);
     return { statusCode: 200, body: await authService.me(user.id) };

@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import test from 'node:test';
+
+const publicDirectory = new URL('../public/', import.meta.url);
+
+function collectFiles(directory, extension) {
+  const files = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const child = new URL(`${entry.name}${entry.isDirectory() ? '/' : ''}`, directory);
+    if (entry.isDirectory()) {
+      files.push(...collectFiles(child, extension));
+    } else if (entry.isFile() && entry.name.endsWith(extension)) {
+      files.push(child);
+    }
+  }
+  return files;
+}
+
+test('public HTML and JavaScript comply with the CSP-safe markup rules', () => {
+  const htmlFiles = collectFiles(publicDirectory, '.html');
+  for (const file of htmlFiles) {
+    const html = readFileSync(file, 'utf8');
+    const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
+    const openingScripts = [...html.matchAll(/<script\b/gi)];
+    assert.equal(scripts.length, openingScripts.length, `${file.pathname}: every script tag must close`);
+    for (const [, attributes, body] of scripts) {
+      assert.match(attributes, /\bsrc\s*=\s*(['"])[^'"]+\1/i, `${file.pathname}: script needs src`);
+      assert.equal(body.trim(), '', `${file.pathname}: script tags must not contain inline code`);
+    }
+    assert.doesNotMatch(html, /\son[a-z]+\s*=/i, `${file.pathname}: inline event handler`);
+    assert.doesNotMatch(html, /\sstyle\s*=/i, `${file.pathname}: inline style`);
+  }
+
+  const forbiddenJavaScript = /\binnerHTML\b|\binsertAdjacentHTML\s*\(|\bouterHTML\b|\beval\s*\(|\bnew\s+Function\b/;
+  for (const file of collectFiles(new URL('js/', publicDirectory), '.js')) {
+    if (file.pathname.endsWith('/qr.js')) {
+      continue;
+    }
+    assert.doesNotMatch(
+      readFileSync(file, 'utf8'),
+      forbiddenJavaScript,
+      `${file.pathname}: unsafe HTML or dynamic code API`,
+    );
+  }
+
+  const checkinFile = new URL('checkin.html', publicDirectory);
+  assert.equal(existsSync(checkinFile), true);
+  const checkin = readFileSync(checkinFile, 'utf8');
+  assert.match(checkin, /\bid="event-id"/);
+  assert.match(checkin, /\bid="ticket-code"/);
+  assert.match(checkin, /<button\b(?=[^>]*\bid="scan")(?=[^>]*\shidden(?:\s|>))[^>]*>/i);
+});

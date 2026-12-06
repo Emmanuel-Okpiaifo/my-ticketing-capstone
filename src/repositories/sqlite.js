@@ -53,6 +53,7 @@ function mapBooking(row) {
     cancelledAt: row.cancelled_at,
     cancelReason: row.cancel_reason,
     refundCents: row.refund_cents,
+    checkedInAt: row.checked_in_at,
   };
 }
 
@@ -223,8 +224,9 @@ export function createSQLiteRepository(database) {
       database.prepare(`
         INSERT INTO bookings (
           id, reference, user_id, event_id, tier_id, quantity, total_cents, status,
-          payment_id, created_at, paid_at, cancelled_at, cancel_reason, refund_cents
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          payment_id, created_at, paid_at, cancelled_at, cancel_reason, refund_cents,
+          checked_in_at, checked_in_by
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         booking.id,
         booking.reference,
@@ -240,8 +242,19 @@ export function createSQLiteRepository(database) {
         booking.cancelledAt ?? null,
         booking.cancelReason ?? null,
         booking.refundCents ?? 0,
+        booking.checkedInAt ?? null,
+        booking.checkedInBy ?? null,
       );
       return booking;
+    },
+
+    async checkInBooking(reference, checkedInAt, staffId) {
+      const result = database.prepare(`
+        UPDATE bookings
+        SET status = 'checked_in', checked_in_at = ?, checked_in_by = ?
+        WHERE reference = ? AND status = 'paid'
+      `).run(checkedInAt, staffId, reference);
+      return result.changes === 1;
     },
 
     async transitionBooking(reference, fromStatus, changes) {
@@ -268,7 +281,8 @@ export function createSQLiteRepository(database) {
     async getBooking(reference) {
       const row = database.prepare(`
         SELECT id, reference, user_id, event_id, tier_id, quantity, total_cents, status,
-          payment_id, created_at, paid_at, cancelled_at, cancel_reason, refund_cents
+          payment_id, created_at, paid_at, cancelled_at, cancel_reason, refund_cents,
+          checked_in_at, checked_in_by
         FROM bookings WHERE reference = ?
       `).get(reference);
       return row ? mapBooking(row) : null;
@@ -277,7 +291,8 @@ export function createSQLiteRepository(database) {
     async listBookings() {
       const rows = database.prepare(`
         SELECT id, reference, user_id, event_id, tier_id, quantity, total_cents, status,
-          payment_id, created_at, paid_at, cancelled_at, cancel_reason, refund_cents
+          payment_id, created_at, paid_at, cancelled_at, cancel_reason, refund_cents,
+          checked_in_at, checked_in_by
         FROM bookings
       `).all();
       return rows.map(mapBooking);
@@ -286,7 +301,8 @@ export function createSQLiteRepository(database) {
     async listPendingBookingsBefore(cutoffIso) {
       const rows = database.prepare(`
         SELECT id, reference, user_id, event_id, tier_id, quantity, total_cents, status,
-          payment_id, created_at, paid_at, cancelled_at, cancel_reason, refund_cents
+          payment_id, created_at, paid_at, cancelled_at, cancel_reason, refund_cents,
+          checked_in_at, checked_in_by
         FROM bookings
         WHERE status = 'pending' AND created_at <= ?
         ORDER BY created_at ASC
@@ -298,7 +314,8 @@ export function createSQLiteRepository(database) {
       const rows = database.prepare(`
         SELECT b.id, b.reference, b.user_id, b.event_id, b.tier_id, b.quantity,
           b.total_cents, b.status, b.payment_id, b.created_at, b.paid_at,
-          b.cancelled_at, b.cancel_reason, b.refund_cents,
+          b.cancelled_at, b.cancel_reason, b.refund_cents, b.checked_in_at,
+          b.checked_in_by,
           e.title AS event_title, e.city AS event_city, e.venue AS event_venue,
           e.starts_at AS event_starts_at, t.name AS tier_name
         FROM bookings b
