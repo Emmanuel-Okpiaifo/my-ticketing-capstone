@@ -46,7 +46,7 @@ async function request(method, path, body) {
 
 export function listEvents(criteria = {}) {
   const query = new URLSearchParams();
-  for (const key of ['q', 'city', 'maxPriceCents', 'onlyAvailable', 'sort']) {
+  for (const key of ['q', 'city', 'from', 'to', 'maxPriceCents', 'onlyAvailable', 'sort']) {
     const value = criteria?.[key];
     if (value === undefined || value === null || value === '') {
       continue;

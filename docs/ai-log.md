@@ -158,3 +158,45 @@
 **What I decided:** I changed the sign-up plan from attendee-only to keeping all three roles. Organizer access is limited to events they own, and staff access depends on an organizer assigning them to an event.
 
 **What I verified:** `npm test`: 105 passing, 0 failing. `git diff --check` was clean. In the browser, an unassigned staff signup showed the assignment message; an organizer created an event and assigned staff; and the check-in page displayed the organizer's event.
+
+## Afro-Modern Vibrant frontend redesign (6 December 2026)
+
+**Tool:** GitHub Copilot (VS Code, agent mode)
+
+**What I asked for:** Restyle every page to match the supplied Afro-Modern Vibrant reference, including the green/gold/cream palette, Kente and diamond patterns, responsive layouts, ticket and check-in states, and event photography served from ImageKit with local fallbacks. Keep the existing page hooks and strict CSP, change only the CSP image source, and add this redesign to the AI log.
+
+**What it produced:** Replaced the shared stylesheet; restyled the home, event, tickets, check-in, organizer, and login experiences; added responsive navigation, date filtering, event-image selection/fallbacks, and a photo-credits section. The organizer event and staff views now use styled tables, and ticket/check-in panels have the requested visual states.
+
+**What I verified:** `npm test`: 108 passing, 0 failing. `git diff --check` was clean. Browser checks at 360px, 768px, and 1280px showed one, two, and four event columns; the mobile menu opened; event details rendered their ticket tier; and local image fallbacks loaded after ImageKit returned 404s. No CSP refusal errors were observed.
+
+**CSP change:** Added `https://ik.imagekit.io` only to `img-src` in `src/http/securityHeaders.js` and updated its exact assertion in `test/checkin.test.js`. All other CSP directives remain unchanged.
+
+## Unique seed-event photos (6 December 2026)
+
+**Tool:** GitHub Copilot (VS Code, agent mode)
+
+**What I asked for:** Give each of the 11 seeded events its own photo, provide descriptive alt text and photo credits for the four new images, and verify title mapping without breaking keyword fallbacks.
+
+**What it produced:** Added exact-title photo overrides for all seed events, descriptive alt text for the four unique images, four photo-credit rows, and regression tests for distinct mappings and organizer-event keyword fallback.
+
+**What I verified:** `npm test`: 114 passing, 0 failing. `git diff --check` and JavaScript syntax checks passed.
+
+## Checkout and photo-credit fixes (6 December 2026)
+
+**Tool:** GitHub Copilot (VS Code, agent mode)
+
+**What I asked for:** Correct the post-payment checkout copy and lingering toast, keep an empty saved-card list hidden, and open the Photo Credits disclosure when its hash is loaded or changed to.
+
+**What it produced:** Updated the success panel copy and countdown cleanup, added a toast-dismiss helper, hid the empty saved-card panel, and added hash-aware opening and scrolling for the photo credits disclosure.
+
+**What I verified:** `npm test`: 114 passing, 0 failing. JavaScript syntax checks and `git diff --check` passed.
+
+## Afro-Modern polish pass (6 December 2026)
+
+**Tool:** GitHub Copilot (VS Code, agent mode)
+
+**What I asked for:** Fix the nullable nav link, keep payment success visible, remove the local hero image layer, delete unused `eventArtClass`, make photo credits readable on mobile, bring the search bar and hero pattern closer to the mockup, and add decorative ticket and check-in showcases.
+
+**What it produced:** Updated the nav rendering, moved payment success outside the form, refined the responsive search and photo-credit layouts, adjusted the hero, and added the two accessible showcases. Added a regression assertion for the payment panel placement.
+
+**What I verified:** `npm test` and `git diff --check` passed. Browser checks at 360px, 768px, and 1280px confirmed the event grid changes from one to two to four columns without horizontal overflow; payment success is outside the form, and a logged-in nav renders without `"null"`.

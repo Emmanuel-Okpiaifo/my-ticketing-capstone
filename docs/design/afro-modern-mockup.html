@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gather — Afro-Modern Vibrant</title>
+<style>
+:root{
+  --green:#0b3d2e; --green2:#0f5a41; --green3:#146c4e; --gold:#f2b632; --gold2:#e09f12; --terra:#c4522e; --coral:#ff6f59; --cream:#fbf3e2; --cream2:#f4e8cf; --paper:#fffaf0; --ink:#241a12; --mute:#7a6a58; --line:#e8d9b9;
+  --font:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif; --r:22px;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--font);background:var(--cream);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.5;overflow-x:hidden}
+.wrap{max-width:1240px;margin:0 auto;padding:0 32px;position:relative}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.strip{height:10px;background:repeating-linear-gradient(90deg,var(--gold) 0 40px,var(--terra) 40px 80px,var(--coral) 80px 120px,var(--green3) 120px 160px,var(--cream) 160px 200px)}
+nav{position:sticky;top:0;z-index:30;background:var(--green);color:var(--cream);box-shadow:0 1px 0 rgba(255,255,255,.08)}
+nav .wrap{display:flex;align-items:center;height:70px;gap:36px}
+.logo{display:flex;align-items:center;gap:11px;font-weight:800;font-size:23px;letter-spacing:-.03em;color:var(--cream);text-decoration:none}
+.lm{width:36px;height:36px;border-radius:12px 12px 12px 4px;background:var(--gold);display:grid;place-items:center}
+.links{display:flex;gap:4px}
+.links a{color:#d6e4d4;text-decoration:none;font-weight:600;font-size:14.5px;padding:8px 15px;border-radius:999px}
+.links a.on{background:rgba(255,255,255,.12);color:#fff}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;font:inherit;font-weight:700;font-size:14.5px;color:var(--green);background:var(--gold);padding:11px 22px;border-radius:999px;box-shadow:0 3px 0 var(--gold2);text-decoration:none;cursor:pointer}
+.btn.dark{background:var(--green);color:var(--cream);box-shadow:0 3px 0 #06261c}
+.burger{display:none}
+
+.hero{background:var(--green) url(images/events/hero.jpg) 50% 52%/cover no-repeat;color:var(--cream);position:relative;overflow:hidden;padding:40px 0 96px}
+.hero .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,42,31,.97) 0%,rgba(9,52,38,.88) 36%,rgba(11,61,46,.42) 66%,rgba(11,61,46,.12) 100%),linear-gradient(180deg,rgba(7,42,31,.35) 0%,rgba(7,42,31,0) 30%,rgba(7,42,31,.55) 100%)}
+.hero .tint{position:absolute;inset:0;background:linear-gradient(120deg,transparent 45%,rgba(242,182,50,.30) 100%);mix-blend-mode:soft-light}
+.hero .kente{position:absolute;left:0;right:0;bottom:0;height:12px;background:repeating-linear-gradient(90deg,var(--gold) 0 36px,var(--terra) 36px 72px,var(--coral) 72px 108px,var(--green3) 108px 144px,var(--cream) 144px 180px);z-index:3}
+.hero .pat{position:absolute;inset:0;width:100%;height:100%;opacity:.42;mix-blend-mode:screen;-webkit-mask-image:linear-gradient(90deg,#000 10%,transparent 72%);mask-image:linear-gradient(90deg,#000 10%,transparent 72%)}
+
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:30px;align-items:center;z-index:2}
+.kick{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.kick i{width:34px;height:3px;background:var(--gold);border-radius:3px}
+h1{text-shadow:0 2px 30px rgba(0,0,0,.25);font-size:84px;line-height:.95;letter-spacing:-.045em;font-weight:800;margin:16px 0 18px}
+h1 span{color:var(--gold);position:relative;display:inline-block}
+.lead{font-size:19px;color:#e3eddc;max-width:500px}
+.cities{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap}
+.cities span{font-size:13.5px;font-weight:600;padding:7px 14px;border-radius:999px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4);background:rgba(7,42,31,.35);backdrop-filter:blur(4px);display:flex;gap:8px;align-items:center}
+.cities span::before{content:"";width:8px;height:8px;background:var(--gold);transform:rotate(45deg)}
+.art{display:block;width:100%;height:auto;max-height:340px;opacity:.95}
+
+.searchwrap{margin-top:-52px;position:relative;z-index:5}
+.search{background:var(--paper);border-radius:28px;padding:10px;display:flex;align-items:stretch;box-shadow:0 22px 50px -18px rgba(11,61,46,.55),0 0 0 3px var(--gold)}
+.field{flex:1;display:flex;align-items:center;gap:14px;padding:12px 24px;border-right:2px dotted var(--line);min-width:0}
+.field:last-of-type{border:0}.field.wide{flex:1.6}
+.field .ic{width:42px;height:42px;border-radius:14px;background:var(--cream2);color:var(--green);display:grid;place-items:center;flex:none}
+.field small{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--terra)}
+.field div div{font-size:15.5px;font-weight:600;white-space:nowrap}.field .ph{color:var(--mute);font-weight:500}
+.search .btn{padding:0 34px;font-size:16px;border-radius:20px;color:#fff;background:var(--terra);box-shadow:0 4px 0 #8f3a1f}
+
+.sec-h{display:flex;align-items:flex-end;justify-content:space-between;margin:40px 0 20px}
+.sec-h h2{font-size:34px;letter-spacing:-.035em;font-weight:800;display:flex;align-items:center;gap:14px}
+.sec-h h2::before{content:"";width:16px;height:16px;background:var(--terra);transform:rotate(45deg);border-radius:3px}
+.sec-h p{color:var(--mute);font-size:14.5px;font-weight:500}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.card{background:var(--paper);border-radius:var(--r);overflow:hidden;box-shadow:0 0 0 1.5px var(--line),0 6px 0 -1px var(--line);display:flex;flex-direction:column;transition:.2s}
+.card:hover{transform:translateY(-4px);box-shadow:0 0 0 2px var(--green),0 10px 0 -1px var(--green)}
+.ch{height:190px;position:relative;background:var(--green)}
+.ch img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.ch.jz img{object-position:50% 40%}
+.ch.tech img{object-position:18% 80%}
+.ch::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(11,61,46,.22) 0%,rgba(11,61,46,0) 38%,rgba(11,61,46,.5) 100%)}
+.ch::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;z-index:1;background:repeating-linear-gradient(90deg,var(--gold) 0 18px,var(--terra) 18px 36px,var(--coral) 36px 54px,var(--green3) 54px 72px,var(--cream) 72px 90px)}
+.date{position:absolute;left:14px;bottom:-22px;z-index:2;background:var(--paper);border-radius:14px;text-align:center;padding:6px 12px 7px;line-height:1;box-shadow:0 0 0 2px var(--cream),0 6px 14px -4px rgba(36,26,18,.35)}
+.date span{display:block;font-size:10.5px;font-weight:800;letter-spacing:.12em;color:var(--terra)}.date b{font-size:24px;letter-spacing:-.03em;color:var(--green);font-weight:800}
+.body{padding:36px 20px 20px;display:flex;flex-direction:column;gap:10px;flex:1}
+.body h3{font-size:20px;letter-spacing:-.025em;line-height:1.2;font-weight:800}
+.meta{display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:var(--mute);font-weight:500}.meta div{display:flex;gap:8px;align-items:center}.meta svg{width:16px;height:16px;color:var(--terra)}
+.foot{margin-top:auto;padding-top:14px;border-top:2px dotted var(--line);display:flex;justify-content:space-between;align-items:flex-end}
+.price small{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.price b{font-size:24px;font-weight:800;letter-spacing:-.035em;color:var(--green)}
+.pill{font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;background:#e3f2e5;color:var(--green2);display:flex;align-items:center;gap:7px}
+.pill::before{content:"";width:7px;height:7px;background:var(--green3);transform:rotate(45deg)}
+.pill.out{background:#fbe0d9;color:#a63a1d}.pill.out::before{background:var(--terra)}
+.card.soldout .ch img{filter:grayscale(1) contrast(.92) brightness(.88)}
+.card.soldout .ch::before{background:linear-gradient(180deg,rgba(60,48,38,.4),rgba(60,48,38,.55))}.card.soldout h3,.card.soldout .price b{color:#8a7b6b}
+
+.comp{margin-top:44px;display:grid;grid-template-columns:1.4fr 1fr;gap:28px;align-items:stretch}
+.comp .eb{font-size:12.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--terra)}
+.comp h2{font-size:28px;letter-spacing:-.03em;font-weight:800;margin:4px 0 18px}
+.comp>div{display:flex;flex-direction:column}
+.ticket{flex:1;display:flex;border-radius:24px;background:var(--paper);box-shadow:0 0 0 2px var(--green),6px 8px 0 var(--green);position:relative}
+.tm{flex:1;padding:22px 26px;display:flex;flex-direction:column;gap:12px;position:relative}
+.tt{display:flex;justify-content:space-between;align-items:center}
+.tt b{font-weight:800;font-size:15px;letter-spacing:-.02em;color:var(--green);display:flex;align-items:center;gap:8px}
+.tt b i{width:14px;height:14px;background:var(--gold);transform:rotate(45deg);border-radius:3px}
+.chipst{font-size:12px;font-weight:800;padding:5px 12px;border-radius:999px;background:var(--green);color:var(--gold);letter-spacing:.04em}
+.tm h4{font-size:26px;letter-spacing:-.03em;font-weight:800;line-height:1.1}
+.tg{display:flex;gap:26px}.tg small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--terra)}.tg b{font-size:14.5px;font-weight:700}
+.adm{align-self:flex-start;margin-top:auto;display:inline-flex;gap:8px;align-items:center;background:var(--gold);color:var(--green);font-weight:800;font-size:14px;padding:8px 15px;border-radius:12px}
+.stub{width:200px;background:var(--green);color:var(--green);border-radius:0 24px 24px 0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;border-left:3px dashed var(--gold)}
+.stub::before,.stub::after{content:"";position:absolute;left:-14px;width:25px;height:25px;border-radius:50%;background:var(--cream);box-shadow:inset 0 0 0 2px var(--green)}
+.stub::before{top:-13px}.stub::after{bottom:-13px}
+.qrb{background:var(--cream);padding:10px;border-radius:14px;color:var(--green)}.qr{width:112px;height:112px;display:block}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--gold);letter-spacing:.06em}
+.res{flex:1;border-radius:24px;background:var(--green);color:var(--cream);position:relative;overflow:hidden;box-shadow:6px 8px 0 var(--gold);display:flex;flex-direction:column;justify-content:center;padding:26px}
+.res svg.pt{position:absolute;inset:0;width:100%;height:100%;opacity:.45}
+.res>*:not(svg.pt){position:relative}
+.res .hd{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:#bcd4bf;margin-bottom:18px}
+.big{display:flex;gap:18px;align-items:center}
+.big .ck{width:78px;height:78px;border-radius:50%;background:var(--gold);color:var(--green);display:grid;place-items:center;box-shadow:0 0 0 8px rgba(242,182,50,.25)}
+.big .ck svg{width:42px;height:42px;stroke-width:3.2}
+.big h5{font-size:56px;line-height:.95;font-weight:800;letter-spacing:-.045em;color:var(--gold)}
+.big p{font-size:21px;font-weight:700;margin-top:6px}
+.res .code{margin-top:20px;color:#bcd4bf}
+footer{margin-top:56px;background:var(--green);color:#cfe0cf;position:relative}
+footer .strip{position:absolute;top:0;left:0;right:0}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;padding-top:38px;padding-bottom:28px;font-size:14px;gap:20px}
+footer .fl{display:flex;gap:26px;font-weight:600}
+@media(max-width:1100px){.cards{grid-template-columns:repeat(2,1fr)}.comp{grid-template-columns:1fr}.hero .wrap{grid-template-columns:1fr}.art{display:none}h1{font-size:76px}.hero{padding-bottom:110px}}
+@media(max-width:700px){
+  .hero{background-position:72% 50%}.hero .shade{background:linear-gradient(180deg,rgba(7,42,31,.92) 0%,rgba(9,52,38,.74) 50%,rgba(11,61,46,.22) 100%)}.ch{height:184px}.hero .pat{-webkit-mask-image:none;mask-image:none;opacity:.3}
+  .wrap{padding:0 18px}nav .wrap{height:60px;gap:10px}.links{display:none}.burger{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.12);color:#fff}
+  nav .btn{padding:9px 18px}.lm{width:32px;height:32px}.logo{font-size:21px}
+  .hero{padding:36px 0 96px}h1{font-size:56px;margin:16px 0 16px}.lead{font-size:16.5px}
+  .searchwrap{margin-top:-60px}.search{flex-direction:column;border-radius:24px}.field{border-right:0;border-bottom:2px dotted var(--line);padding:10px 12px}.field:last-of-type{border:0}.field .ic{width:38px;height:38px}
+  .search .btn{padding:15px;margin-top:6px;border-radius:16px}
+  .cards{grid-template-columns:1fr}.sec-h{flex-direction:column;align-items:flex-start;gap:4px;margin-top:40px}.sec-h h2{font-size:28px}
+  .comp{margin-top:50px;gap:44px}.ticket{flex-direction:column;box-shadow:0 0 0 2px var(--green),5px 7px 0 var(--green)}
+  .stub{width:auto;border-left:0;border-top:3px dashed var(--gold);border-radius:0 0 24px 24px;flex-direction:row;justify-content:space-between;padding:18px 24px}
+  .stub::before,.stub::after{top:-14px;bottom:auto}.stub::before{left:-13px}.stub::after{left:auto;right:-13px}
+  .qr{width:92px;height:92px}.tg{gap:18px;flex-wrap:wrap}.big h5{font-size:46px}
+  footer .wrap{flex-direction:column;align-items:flex-start}
+}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+<symbol id="mark" viewBox="0 0 24 24"><path d="M12 3 21 12 12 21 3 12z" fill="#0b3d2e"/><path d="M12 8 16 12 12 16 8 12z" fill="#f2b632"/></symbol>
+<pattern id="p-lattice-g" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M14 0 28 14 14 28 0 14z" fill="none" stroke="#f2b632" stroke-width="2"/><path d="M14 8 20 14 14 20 8 14z" fill="#f2b632"/></pattern>
+<pattern id="p-hero" width="64" height="64" patternUnits="userSpaceOnUse"><path d="M32 4 60 32 32 60 4 32z" fill="none" stroke="#146c4e" stroke-width="2"/><path d="M32 18 46 32 32 46 18 32z" fill="none" stroke="#146c4e" stroke-width="2"/><circle cx="32" cy="32" r="3" fill="#146c4e"/><path d="M0 0 8 0 0 8zM64 0 56 0 64 8zM0 64 8 64 0 56zM64 64 56 64 64 56z" fill="#146c4e"/></pattern>
+<pattern id="p-zig" width="40" height="24" patternUnits="userSpaceOnUse"><path d="M0 18 10 6 20 18 30 6 40 18" fill="none" stroke="#fbf3e2" stroke-width="3.5" stroke-linejoin="round"/></pattern>
+<pattern id="p-tri" width="34" height="30" patternUnits="userSpaceOnUse"><path d="M0 30 17 0 34 30z" fill="#0b3d2e"/><path d="M-17 0 0 -30 17 0z" fill="#0b3d2e" opacity="0"/></pattern>
+<pattern id="p-dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="13" cy="13" r="7" fill="none" stroke="#fbf3e2" stroke-width="3"/><circle cx="13" cy="13" r="2" fill="#fbf3e2"/></pattern>
+<pattern id="p-cross" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M15 5v20M5 15h20" stroke="#f2b632" stroke-width="4" stroke-linecap="round"/><rect x="0" y="0" width="6" height="6" fill="#c4522e"/><rect x="24" y="24" width="6" height="6" fill="#c4522e"/></pattern>
+<pattern id="p-res" width="56" height="56" patternUnits="userSpaceOnUse"><path d="M28 3 53 28 28 53 3 28z" fill="none" stroke="#146c4e" stroke-width="2"/><circle cx="28" cy="28" r="3" fill="#146c4e"/></pattern>
+</defs></svg>
+
+<div class="strip"></div>
+<nav><div class="wrap">
+  <a class="logo" href="#"><span class="lm"><svg width="22" height="22"><use href="#mark"/></svg></span>Gather</a>
+  <div class="links"><a class="on" href="#">Events</a><a href="#">My tickets</a><a href="#">Organizer</a><a href="#">Check-in</a></div>
+  <div class="sp"></div><a class="btn" href="#">Log in</a><span class="burger"><svg class="i"><use href="#menu"/></svg></span>
+</div></nav>
+
+<header class="hero">
+  <div class="shade"></div><div class="tint"></div>
+  <svg class="pat" preserveAspectRatio="none"><rect width="100%" height="100%" fill="url(#p-hero)"/></svg>
+  <div class="kente"></div>
+  <div class="wrap">
+    <div>
+      <span class="kick"><i></i>Events across Nigeria</span>
+      <h1>Find your <span>people.</span></h1>
+      <p class="lead">From Lagos tech nights to Abuja jazz and Port Harcourt book fairs. Book in seconds, get your QR ticket, and step right in.</p>
+      <div class="cities"><span>Lagos</span><span>Abuja</span><span>Port Harcourt</span></div>
+    </div>
+    <div class="spacer" aria-hidden="true"></div>
+  </div>
+</header>
+
+<div class="wrap searchwrap"><div class="search">
+  <div class="field wide"><span class="ic"><svg class="i"><use href="#search"/></svg></span><div><small>Search</small><div class="ph">Search events, artists, venues</div></div></div>
+  <div class="field"><span class="ic"><svg class="i"><use href="#pin"/></svg></span><div><small>City</small><div>All cities</div></div></div>
+  <div class="field"><span class="ic"><svg class="i"><use href="#cal"/></svg></span><div><small>Date</small><div>Any date</div></div></div>
+  <a class="btn" href="#">Search</a>
+</div></div>
+
+<main class="wrap">
+  <div class="sec-h"><h2>Upcoming events</h2><p>4 events · prices in ₦</p></div>
+  <div class="cards">
+    <article class="card"><div class="ch tech"><img src="images/events/tech.jpg" alt="A speaker on stage at Moonshot by TechCabal, in front of a large LED conference screen"><div class="date"><span>FEB</span><b>14</b></div></div>
+      <div class="body"><h3>Lagos Tech Meetup</h3><div class="meta"><div><svg class="i"><use href="#pin"/></svg>Lagos · Landmark Centre</div><div><svg class="i"><use href="#cal"/></svg>Sat, 14 Feb 2027 · 4:00 PM</div></div><div class="foot"><div class="price"><small>From</small><b>₦5,000</b></div><span class="pill">100 seats left</span></div></div></article>
+    <article class="card"><div class="ch jz"><img src="images/events/jazz.jpg" alt="A live jazz band on stage, with a saxophonist and vibraphone player"><div class="date"><span>MAR</span><b>05</b></div></div>
+      <div class="body"><h3>Abuja Jazz Night</h3><div class="meta"><div><svg class="i"><use href="#pin"/></svg>Abuja · Millennium Park</div><div><svg class="i"><use href="#cal"/></svg>Fri, 5 Mar 2027 · 7:30 PM</div></div><div class="foot"><div class="price"><small>From</small><b>₦3,500</b></div><span class="pill">80 seats left</span></div></div></article>
+    <article class="card"><div class="ch"><img src="images/events/books.jpg" alt="A smiling woman holding a stack of books among library shelves"><div class="date"><span>MAR</span><b>20</b></div></div>
+      <div class="body"><h3>Port Harcourt Book Fair</h3><div class="meta"><div><svg class="i"><use href="#pin"/></svg>Port Harcourt · Pleasure Park</div><div><svg class="i"><use href="#cal"/></svg>Sat, 20 Mar 2027 · 10:00 AM</div></div><div class="foot"><div class="price"><small>From</small><b>₦1,500</b></div><span class="pill">120 seats left</span></div></div></article>
+    <article class="card soldout"><div class="ch"><img src="images/events/general.jpg" alt="People dressed in bright, colourful outfits celebrating together at an event"><div class="date"><span>FEB</span><b>28</b></div></div>
+      <div class="body"><h3>One Seat Test Show</h3><div class="meta"><div><svg class="i"><use href="#pin"/></svg>Lagos · Terra Kulture Arena</div><div><svg class="i"><use href="#cal"/></svg>Sun, 28 Feb 2027 · 6:00 PM</div></div><div class="foot"><div class="price"><small>From</small><b>₦2,500</b></div><span class="pill out">Sold out</span></div></div></article>
+  </div>
+
+  <section class="comp">
+    <div><div class="eb">Your ticket</div><h2>Your pass to the night</h2>
+      <div class="ticket"><div class="tm"><div class="tt"><b><i></i>Gather</b><span class="chipst">PAID · VALID</span></div><h4>Lagos Tech Meetup</h4>
+        <div class="tg"><div><small>Date</small><b>Sat, 14 Feb 2027</b></div><div><small>City</small><b>Lagos</b></div><div><small>Tier</small><b>General</b></div></div>
+        <span class="adm"><svg class="i"><use href="#users"/></svg>Admits 2 people</span></div>
+        <div class="stub"><div class="qrb"><svg class="qr" viewBox="0 0 21 21" shape-rendering="crispEdges" aria-label="QR code placeholder" role="img"><path d="M0 0h1v1h-1zM0 1h1v1h-1zM0 2h1v1h-1zM0 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM0 6h1v1h-1zM0 14h1v1h-1zM0 15h1v1h-1zM0 16h1v1h-1zM0 17h1v1h-1zM0 18h1v1h-1zM0 19h1v1h-1zM0 20h1v1h-1zM1 0h1v1h-1zM1 6h1v1h-1zM1 9h1v1h-1zM1 10h1v1h-1zM1 14h1v1h-1zM1 20h1v1h-1zM2 0h1v1h-1zM2 2h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM2 6h1v1h-1zM2 9h1v1h-1zM2 10h1v1h-1zM2 11h1v1h-1zM2 14h1v1h-1zM2 16h1v1h-1zM2 17h1v1h-1zM2 18h1v1h-1zM2 20h1v1h-1zM3 0h1v1h-1zM3 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM3 6h1v1h-1zM3 9h1v1h-1zM3 10h1v1h-1zM3 11h1v1h-1zM3 14h1v1h-1zM3 16h1v1h-1zM3 17h1v1h-1zM3 18h1v1h-1zM3 20h1v1h-1zM4 0h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1zM4 6h1v1h-1zM4 9h1v1h-1zM4 11h1v1h-1zM4 14h1v1h-1zM4 16h1v1h-1zM4 17h1v1h-1zM4 18h1v1h-1zM4 20h1v1h-1zM5 0h1v1h-1zM5 6h1v1h-1zM5 8h1v1h-1zM5 9h1v1h-1zM5 11h1v1h-1zM5 12h1v1h-1zM5 14h1v1h-1zM5 20h1v1h-1zM6 0h1v1h-1zM6 1h1v1h-1zM6 2h1v1h-1zM6 3h1v1h-1zM6 4h1v1h-1zM6 5h1v1h-1zM6 6h1v1h-1zM6 10h1v1h-1zM6 14h1v1h-1zM6 15h1v1h-1zM6 16h1v1h-1zM6 17h1v1h-1zM6 18h1v1h-1zM6 19h1v1h-1zM6 20h1v1h-1zM7 9h1v1h-1zM8 1h1v1h-1zM8 2h1v1h-1zM8 3h1v1h-1zM8 4h1v1h-1zM8 5h1v1h-1zM8 6h1v1h-1zM8 8h1v1h-1zM8 10h1v1h-1zM8 11h1v1h-1zM8 14h1v1h-1zM8 17h1v1h-1zM8 19h1v1h-1zM9 1h1v1h-1zM9 3h1v1h-1zM9 5h1v1h-1zM9 6h1v1h-1zM9 7h1v1h-1zM9 9h1v1h-1zM9 13h1v1h-1zM9 14h1v1h-1zM9 17h1v1h-1zM10 0h1v1h-1zM10 2h1v1h-1zM10 3h1v1h-1zM10 6h1v1h-1zM10 9h1v1h-1zM10 10h1v1h-1zM10 11h1v1h-1zM10 12h1v1h-1zM10 13h1v1h-1zM10 16h1v1h-1zM10 17h1v1h-1zM10 20h1v1h-1zM11 0h1v1h-1zM11 3h1v1h-1zM11 4h1v1h-1zM11 5h1v1h-1zM11 7h1v1h-1zM11 10h1v1h-1zM11 15h1v1h-1zM11 16h1v1h-1zM11 17h1v1h-1zM11 19h1v1h-1zM11 20h1v1h-1zM12 3h1v1h-1zM12 6h1v1h-1zM12 7h1v1h-1zM12 8h1v1h-1zM12 9h1v1h-1zM12 10h1v1h-1zM12 15h1v1h-1zM12 16h1v1h-1zM12 17h1v1h-1zM12 20h1v1h-1zM13 13h1v1h-1zM13 15h1v1h-1zM13 19h1v1h-1zM14 0h1v1h-1zM14 1h1v1h-1zM14 2h1v1h-1zM14 3h1v1h-1zM14 4h1v1h-1zM14 5h1v1h-1zM14 6h1v1h-1zM14 10h1v1h-1zM14 12h1v1h-1zM14 14h1v1h-1zM14 18h1v1h-1zM15 0h1v1h-1zM15 6h1v1h-1zM15 9h1v1h-1zM15 17h1v1h-1zM15 20h1v1h-1zM16 0h1v1h-1zM16 2h1v1h-1zM16 3h1v1h-1zM16 4h1v1h-1zM16 6h1v1h-1zM16 11h1v1h-1zM16 15h1v1h-1zM16 20h1v1h-1zM17 0h1v1h-1zM17 2h1v1h-1zM17 3h1v1h-1zM17 4h1v1h-1zM17 6h1v1h-1zM17 8h1v1h-1zM17 9h1v1h-1zM17 11h1v1h-1zM17 14h1v1h-1zM17 15h1v1h-1zM17 16h1v1h-1zM17 17h1v1h-1zM17 18h1v1h-1zM17 19h1v1h-1zM17 20h1v1h-1zM18 0h1v1h-1zM18 2h1v1h-1zM18 3h1v1h-1zM18 4h1v1h-1zM18 6h1v1h-1zM18 8h1v1h-1zM18 9h1v1h-1zM18 10h1v1h-1zM18 11h1v1h-1zM18 14h1v1h-1zM18 16h1v1h-1zM18 17h1v1h-1zM18 18h1v1h-1zM18 19h1v1h-1zM18 20h1v1h-1zM19 0h1v1h-1zM19 6h1v1h-1zM19 9h1v1h-1zM19 10h1v1h-1zM19 12h1v1h-1zM19 14h1v1h-1zM19 18h1v1h-1zM20 0h1v1h-1zM20 1h1v1h-1zM20 2h1v1h-1zM20 3h1v1h-1zM20 4h1v1h-1zM20 5h1v1h-1zM20 6h1v1h-1zM20 8h1v1h-1zM20 9h1v1h-1zM20 15h1v1h-1zM20 17h1v1h-1zM20 18h1v1h-1z" fill="currentColor"/></svg></div><span class="code">GTH-7F3K-92QX</span></div></div></div>
+    <div><div class="eb">Check-in</div><h2>Green means go</h2>
+      <div class="res"><svg class="pt" preserveAspectRatio="none"><rect width="100%" height="100%" fill="url(#p-res)"/></svg><div class="hd"><span>Lagos Tech Meetup</span><span>Door A</span></div><div class="big"><div class="ck"><svg class="i"><use href="#check"/></svg></div><div><h5>ADMIT</h5><p>2 × General</p></div></div><span class="code">GTH-7F3K-92QX</span></div></div>
+  </section>
+</main>
+<footer><div class="strip"></div><div class="wrap"><a class="logo" href="#"><span class="lm" style="width:30px;height:30px"><svg width="18" height="18"><use href="#mark"/></svg></span>Gather</a><div class="fl"><span>Events</span><span>My tickets</span><span>Organizer</span><span>Check-in</span></div><span>© 2027 Gather — Find your people.</span></div></footer>
+</body></html>

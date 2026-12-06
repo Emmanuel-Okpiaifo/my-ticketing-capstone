@@ -75,6 +75,7 @@ test('Build 4 API supports event publishing, search, booking, payment retry, and
       title: 'Lagos Tech Meetup',
       city: 'Lagos',
       venue: 'Landmark Centre',
+      description: 'Lightning talks, live demos, and time to connect with local builders.',
       startsAt: '2026-12-05T17:00:00Z',
     }),
   });
@@ -82,6 +83,7 @@ test('Build 4 API supports event publishing, search, booking, payment retry, and
   const event = parse(created);
   assert.equal(event.title, 'Lagos Tech Meetup');
   assert.equal(event.startsAt, '2026-12-05T17:00:00Z');
+  assert.equal(event.description, 'Lightning talks, live demos, and time to connect with local builders.');
 
   const tierResponse = await request(server, {
     method: 'POST',

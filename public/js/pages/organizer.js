@@ -10,7 +10,7 @@ import {
 } from '../api.js';
 import { renderNav } from '../nav.js';
 import { getSession } from '../session.js';
-import { el, formatDate, formatMoney } from '../ui.js';
+import { animateEntrance, el, formatDate, formatMoney, showToast } from '../ui.js';
 
 const loading = document.querySelector('#organizer-loading');
 const errorMessage = document.querySelector('#organizer-error');
@@ -19,12 +19,16 @@ const forbiddenPrompt = document.querySelector('#organizer-forbidden');
 const content = document.querySelector('#organizer-content');
 const eventList = document.querySelector('#my-event-list');
 const createForm = document.querySelector('#create-event-form');
+const eventCount = document.querySelector('#organizer-stat-events');
+const publishedCount = document.querySelector('#organizer-stat-published');
+const staffCount = document.querySelector('#organizer-stat-staff');
 
 renderNav();
 
 function showError(message) {
   errorMessage.textContent = message;
   errorMessage.hidden = false;
+  showToast(message, 'error');
 }
 
 function addTierForm(event) {
@@ -72,6 +76,7 @@ function addTierForm(event) {
             priceCents: Math.round(priceNaira * 100),
             capacity,
           });
+          showToast('Ticket tier added.');
           form.reset();
           await loadMyEvents();
         } catch (error) {
@@ -103,10 +108,18 @@ function staffSection(event, staffMembers) {
   const emailId = `staff-email-${event.id}`;
   const emailInput = el('input', { id: emailId, name: 'email', type: 'email', required: true });
   const staffList = staffMembers.length
-    ? el('ul', { className: 'organizer-staff-list' }, staffMembers.map((staff) =>
-        el('li', { className: 'organizer-staff-member' }, [
-          el('span', {}, `${staff.name} · ${staff.email}`),
-          el('button', {
+    ? el('div', { className: 'organizer-table-wrap' }, [
+        el('table', { className: 'organizer-table' }, [
+          el('thead', {}, el('tr', {}, [
+            el('th', { scope: 'col' }, 'Name'),
+            el('th', { scope: 'col' }, 'Email'),
+            el('th', { scope: 'col' }, 'Action'),
+          ])),
+          el('tbody', {}, staffMembers.map((staff) =>
+            el('tr', {}, [
+              el('td', {}, staff.name),
+              el('td', {}, staff.email),
+              el('td', {}, el('button', {
             className: 'button button-secondary',
             type: 'button',
             on: {
@@ -114,15 +127,18 @@ function staffSection(event, staffMembers) {
                 errorMessage.hidden = true;
                 try {
                   await unassignStaffFromEvent(event.id, staff.email);
+                  showToast('Staff member removed from this event.');
                   await loadMyEvents();
                 } catch (error) {
                   showError(error.message || 'The staff assignment could not be removed.');
                 }
               },
             },
-          }, 'Remove'),
-        ])
-      ))
+              }, 'Remove')),
+            ])
+          )),
+        ]),
+      ])
     : el('p', { className: 'empty-tier-note' }, 'No staff assigned yet.');
 
   const form = el('form', {
@@ -135,6 +151,7 @@ function staffSection(event, staffMembers) {
         button.disabled = true;
         try {
           await assignStaffToEvent(event.id, emailInput.value.trim());
+          showToast('Staff member assigned to this event.');
           await loadMyEvents();
         } catch (error) {
           showError(error.message || 'The staff member could not be assigned.');
@@ -159,12 +176,22 @@ function staffSection(event, staffMembers) {
 
 function eventCard(event, staffMembers) {
   const tiers = event.tiers.length
-    ? el('ul', { className: 'organizer-tier-list' }, event.tiers.map((tier) =>
-        el('li', { className: 'organizer-tier' }, [
-          el('span', {}, `${tier.name} · ${formatMoney(tier.priceCents)}`),
-          el('strong', {}, `${tier.sold}/${tier.capacity} sold`),
-        ])
-      ))
+    ? el('div', { className: 'organizer-table-wrap' }, [
+        el('table', { className: 'organizer-table organizer-tier-table' }, [
+          el('thead', {}, el('tr', {}, [
+            el('th', { scope: 'col' }, 'Ticket tier'),
+            el('th', { scope: 'col' }, 'Price'),
+            el('th', { scope: 'col' }, 'Sold / capacity'),
+          ])),
+          el('tbody', {}, event.tiers.map((tier) =>
+            el('tr', {}, [
+              el('td', {}, tier.name),
+              el('td', {}, formatMoney(tier.priceCents)),
+              el('td', {}, `${tier.sold}/${tier.capacity}`),
+            ])
+          )),
+        ]),
+      ])
     : el('p', { className: 'empty-tier-note' }, 'No ticket tiers yet.');
 
   const publishButton = el('button', {
@@ -177,8 +204,10 @@ function eventCard(event, staffMembers) {
         try {
           if (event.published) {
             await unpublishEvent(event.id);
+            showToast('Event unpublished.');
           } else {
             await publishEvent(event.id);
+            showToast('Event published.');
           }
           await loadMyEvents();
         } catch (error) {
@@ -215,7 +244,10 @@ async function loadMyEvents() {
   errorMessage.hidden = true;
   try {
     const { events } = await listMyEvents();
+    eventCount.textContent = String(events.length);
+    publishedCount.textContent = String(events.filter((event) => event.published).length);
     if (events.length === 0) {
+      staffCount.textContent = '0';
       eventList.replaceChildren(el('div', { className: 'empty-state' }, [
         el('span', { className: 'empty-mark', 'aria-hidden': 'true' }, '✳'),
         el('h3', {}, 'Your lineup starts here.'),
@@ -223,11 +255,13 @@ async function loadMyEvents() {
       ]));
     } else {
       const staffLists = await Promise.all(events.map((event) => listEventStaff(event.id)));
+      staffCount.textContent = String(staffLists.reduce((count, result) => count + result.staff.length, 0));
       eventList.replaceChildren(...events.map((event, index) =>
         eventCard(event, staffLists[index].staff)
       ));
     }
     content.hidden = false;
+    animateEntrance(eventList);
   } catch (error) {
     showError(error.message || 'Your events could not be loaded.');
   } finally {
@@ -254,8 +288,10 @@ createForm.addEventListener('submit', async (event) => {
       title: String(data.get('title') ?? '').trim(),
       city: String(data.get('city') ?? '').trim(),
       venue: String(data.get('venue') ?? '').trim(),
+      description: String(data.get('description') ?? '').trim(),
       startsAt,
     });
+    showToast('Event created as a draft.');
     createForm.reset();
     await loadMyEvents();
   } catch (error) {

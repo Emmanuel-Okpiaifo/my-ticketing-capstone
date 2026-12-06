@@ -285,7 +285,7 @@ export function createBookingService(
           decline: paymentToken === 'tok_declined',
         });
         if (!result.success) {
-          throw new DomainError('The mock payment was declined.', 'PAYMENT_DECLINED');
+          throw new DomainError('The GatherPay demo test card was declined; no real charge was made.', 'PAYMENT_DECLINED');
         }
 
         const paidAt = asDate(clock()).toISOString();

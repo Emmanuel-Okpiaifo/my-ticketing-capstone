@@ -7,6 +7,7 @@ const SCHEMA_PATH = fileURLToPath(new URL('./schema.sql', import.meta.url));
 
 export const ADDED_COLUMNS = [
   { table: 'users', column: 'password_hash', definition: 'TEXT' },
+  { table: 'events', column: 'description', definition: "TEXT NOT NULL DEFAULT ''" },
   { table: 'bookings', column: 'created_at', definition: 'TEXT' },
   { table: 'bookings', column: 'paid_at', definition: 'TEXT' },
   { table: 'bookings', column: 'cancelled_at', definition: 'TEXT' },

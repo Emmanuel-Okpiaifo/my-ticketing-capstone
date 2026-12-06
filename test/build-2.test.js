@@ -93,6 +93,29 @@ test('S02: creates a draft event with a new id and hides it from public summarie
   assert.equal(listEventSummaries(store, { publishedOnly: false }).length, 1);
 });
 
+test('event descriptions are preserved in summaries and omitted descriptions get a useful fallback', () => {
+  const store = makeStore();
+  const detailed = createEvent(store, {
+    title: 'Lagos Tech Meetup',
+    city: 'Lagos',
+    venue: 'Landmark Centre',
+    description: 'Lightning talks, live demos, and time to connect with local builders.',
+    date: '2026-12-05',
+  });
+  const defaulted = createEvent(store, {
+    title: 'Abuja Jazz Night',
+    city: 'Abuja',
+    venue: 'City Arts Hall',
+    date: '2026-12-06',
+  });
+
+  assert.equal(
+    listEventSummaries(store, { publishedOnly: false }).find(({ id }) => id === detailed.id).description,
+    'Lightning talks, live demos, and time to connect with local builders.',
+  );
+  assert.match(defaulted.description, /Abuja Jazz Night/);
+});
+
 test('S02: missing title or city and invalid dates reject without saving an event', () => {
   const store = makeStore();
   for (const input of [

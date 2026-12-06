@@ -1,10 +1,9 @@
 import { mockEvents } from './mockData.js';
+import { TEST_PAYMENT_CARDS } from './paymentTestCards.js';
+export { paymentTokenForCardNumber } from './paymentTestCards.js';
 
 const bookings = new Map();
-const CARD_TOKENS = new Map([
-  ['4242424242424242', 'tok_success'],
-  ['4000000000000002', 'tok_declined'],
-]);
+const CARD_TOKENS = new Map(TEST_PAYMENT_CARDS.map(({ number, token }) => [number, token]));
 
 function apiError(message, code, status) {
   const error = new Error(message);
@@ -169,17 +168,8 @@ export async function pay(reference, paymentToken) {
     throw apiError('Payment token is invalid.', 'VALIDATION', 400);
   }
   if (paymentToken === 'tok_declined') {
-    throw apiError('The mock payment was declined. Please try another card.', 'PAYMENT_DECLINED', 402);
+    throw apiError('The GatherPay demo test card was declined; no charge was made.', 'PAYMENT_DECLINED', 402);
   }
   booking.status = 'paid';
   return { ...booking };
-}
-
-export function paymentTokenForCardNumber(cardNumber) {
-  const normalizedNumber = String(cardNumber).replace(/\s/g, '');
-  const token = CARD_TOKENS.get(normalizedNumber);
-  if (!token) {
-    throw apiError('Use one of the displayed mock card numbers.', 'VALIDATION', 400);
-  }
-  return token;
 }

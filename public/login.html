@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#111312">
-    <meta name="description" content="Log in or create a Gather account.">
+    <meta name="theme-color" content="#0B3D2E">
+    <meta name="description" content="Log in to your Gather account.">
     <title>Log in — Gather</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/css/styles.css">
@@ -17,10 +17,16 @@
       <span class="header-note"><span class="live-dot" aria-hidden="true"></span> Find your people</span>
     </header>
     <main class="page-main auth-main">
-      <p id="login-loading" class="loading-message" role="status">Preparing your account forms…</p>
+      <p id="login-loading" class="loading-message" role="status">Preparing your login form…</p>
       <p id="login-error" class="status-message error-message" role="alert" hidden></p>
       <p id="login-status" class="status-message success-message" role="status" hidden></p>
-      <div id="auth-forms" class="auth-grid" hidden>
+      <div id="auth-forms" class="auth-grid auth-grid-single" hidden>
+        <aside class="auth-aside">
+          <p class="eyebrow">GATHER TOGETHER</p>
+          <h1>Good things happen in person.</h1>
+          <p>Find your people, make a plan, and show up for the moments that matter.</p>
+          <span class="auth-aside-mark" aria-hidden="true">✳</span>
+        </aside>
         <section class="form-panel" aria-labelledby="login-title">
           <p class="eyebrow"><span class="eyebrow-line"></span> WELCOME BACK</p>
           <h1 id="login-title" class="page-title">Log in.</h1>
@@ -35,40 +41,14 @@
             </div>
             <button class="button button-primary" type="submit">Log in</button>
           </form>
-        </section>
-        <section class="form-panel" aria-labelledby="signup-title">
-          <p class="eyebrow"><span class="eyebrow-line"></span> FIND YOUR PEOPLE</p>
-          <h2 id="signup-title" class="page-title">Create an account.</h2>
-          <form id="signup-form" class="stacked-form">
-            <div class="filter-field">
-              <label for="signup-name">Name</label>
-              <input id="signup-name" name="name" type="text" autocomplete="name" required>
-            </div>
-            <div class="filter-field">
-              <label for="signup-email">Email</label>
-              <input id="signup-email" name="email" type="email" autocomplete="email" required>
-            </div>
-            <div class="filter-field">
-              <label for="signup-password">Password</label>
-              <input id="signup-password" name="password" type="password" minlength="8" autocomplete="new-password" required>
-            </div>
-            <div class="filter-field">
-              <label for="signup-role">Account type</label>
-              <select id="signup-role" name="role" required>
-                <option value="attendee">Attendee</option>
-                <option value="organizer">Organizer</option>
-                <option value="staff">Staff</option>
-              </select>
-              <span class="field-hint">Staff accounts need an organizer to assign them to an event.</span>
-            </div>
-            <button class="button button-primary" type="submit">Create account</button>
-          </form>
+          <p class="auth-switch">New to Gather? <a href="/signup.html">Create an account</a></p>
         </section>
       </div>
     </main>
     <footer class="site-footer">
       <a class="brand footer-brand" href="/"><span class="brand-mark" aria-hidden="true">g</span>gather<span class="brand-period">.</span></a>
       <p>Less scrolling. More stories.</p>
+      <a class="footer-photo-credits" href="/#photo-credits">Photo credits</a>
       <span>MADE FOR SHOWING UP <span class="accent-text">✳</span></span>
     </footer>
   </body>

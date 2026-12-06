@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS events (
   title TEXT NOT NULL CHECK (length(trim(title)) > 0),
   city TEXT NOT NULL CHECK (length(trim(city)) > 0),
   venue TEXT NOT NULL CHECK (length(trim(venue)) > 0),
+  description TEXT NOT NULL DEFAULT '',
   starts_at TEXT NOT NULL,
   published INTEGER NOT NULL DEFAULT 0 CHECK (published IN (0, 1)),
   FOREIGN KEY (organizer_id) REFERENCES users(id)

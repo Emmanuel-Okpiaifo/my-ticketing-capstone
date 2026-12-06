@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#111312">
+    <meta name="theme-color" content="#0B3D2E">
     <meta name="description" content="Event details and ticket checkout.">
     <title>Event — Gather</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -23,17 +23,38 @@
       <p id="event-error" class="status-message error-message" role="alert" hidden></p>
       <div id="event-content" hidden>
         <section class="event-hero">
-          <div id="event-art" class="event-art" aria-hidden="true"></div>
+          <div id="event-art" class="event-art"></div>
           <div class="event-hero-copy">
             <p id="event-meta" class="eyebrow"></p>
             <h1 id="event-title" class="event-title"></h1>
             <p id="event-venue" class="event-venue"></p>
-            <p id="event-description" class="event-description"></p>
             <div class="event-hero-bottom">
               <span id="event-availability" class="availability-note"></span>
               <span id="event-starting-price" class="starting-price"></span>
             </div>
           </div>
+        </section>
+
+        <section class="event-details-panel" aria-labelledby="event-details-title">
+          <div class="event-details-copy">
+            <p class="eyebrow"><span class="eyebrow-line"></span> THE EXPERIENCE</p>
+            <h2 id="event-details-title">More than a date.</h2>
+            <p id="event-description" class="event-description"></p>
+          </div>
+          <dl class="event-facts">
+            <div>
+              <dt>When</dt>
+              <dd id="event-detail-date"></dd>
+            </div>
+            <div>
+              <dt>Where</dt>
+              <dd id="event-detail-location"></dd>
+            </div>
+            <div>
+              <dt>Ticket options</dt>
+              <dd id="event-detail-tiers"></dd>
+            </div>
+          </dl>
         </section>
 
         <section class="ticket-section" aria-labelledby="tickets-title">
@@ -44,6 +65,10 @@
             </div>
             <p class="section-aside">The best seat is<br>the one you're in.</p>
           </div>
+          <aside class="waitlist-panel">
+            <p class="eyebrow"><span class="eyebrow-line"></span> WHEN THE ROOM IS FULL</p>
+            <p>Sold out? Join the waitlist on a ticket tier and we’ll let you know if a seat opens.</p>
+          </aside>
           <div id="tier-list" class="tier-list"></div>
           <p id="booking-error" class="status-message error-message" role="alert" hidden></p>
           <p id="booking-status" class="status-message success-message" role="status" hidden></p>
@@ -59,30 +84,64 @@
           </div>
           <form id="payment-form" class="payment-form">
             <div class="payment-heading">
-              <h3>Mock card details</h3>
-              <span class="mock-badge">DEMO PAYMENT</span>
+              <h3>GatherPay checkout</h3>
+              <span class="mock-badge">TEST MODE · NO CHARGE</span>
             </div>
-            <p class="payment-note">This demo never sends your card number. Use one of the test numbers below.</p>
-            <div class="filter-field">
-              <label for="cardholder">Name on card</label>
-              <input id="cardholder" name="cardholder" type="text" autocomplete="cc-name" required>
+            <p class="payment-note">Card-style demo checkout. Use a GatherPay test card only; no real charge is made and raw card details are never saved.</p>
+            <div class="gatherpay-card-preview" aria-hidden="true">
+              <div class="gatherpay-card-top">
+                <span class="gatherpay-card-chip"></span>
+                <span class="gatherpay-card-brand">GATHERPAY <small>DEMO</small></span>
+              </div>
+              <strong id="card-preview-number" class="gatherpay-card-number">•••• &nbsp;•••• &nbsp;•••• &nbsp;••••</strong>
+              <div class="gatherpay-card-bottom">
+                <span id="card-preview-name">CARDHOLDER NAME</span>
+                <span>TEST CARD</span>
+              </div>
             </div>
-            <div class="filter-field">
-              <label for="card-number">Card number</label>
-              <input id="card-number" name="cardNumber" type="text" inputmode="numeric" autocomplete="cc-number" pattern="[0-9 ]{16,23}" placeholder="4242 4242 4242 4242" required>
-              <span class="field-hint">Success: 4242 4242 4242 4242 · Decline: 4000 0000 0000 0002</span>
+            <div id="payment-card-fields" class="payment-card-fields">
+              <div class="filter-field">
+                <label for="cardholder">Name on card</label>
+                <input id="cardholder" name="cardholder" type="text" autocomplete="off" required>
+              </div>
+              <div class="filter-field">
+                <label for="card-number">Test card number</label>
+                <input id="card-number" name="cardNumber" type="text" inputmode="numeric" autocomplete="off" maxlength="19" pattern="[0-9 ]{16,23}" placeholder="4242 4242 4242 4242" required>
+                <span class="field-hint">Success test: 4242 4242 4242 4242 · Decline test: 4000 0000 0000 0002</span>
+              </div>
+              <div id="saved-demo-cards" class="saved-demo-cards" role="region" aria-label="Saved GatherPay demo cards" hidden></div>
             </div>
+            <label class="save-demo-card" for="save-demo-card">
+              <input id="save-demo-card" name="saveDemoCard" type="checkbox">
+              <span>Save this test card on this device</span>
+            </label>
+            <p class="demo-card-privacy-note">Only the test token and last four digits are saved. No card number or security code is stored.</p>
+            <p id="demo-card-save-status" class="field-hint" role="status" hidden></p>
             <p id="payment-error" class="status-message error-message" role="alert" hidden></p>
-            <p id="payment-success" class="status-message success-message" role="status" hidden></p>
-            <button id="pay-button" class="button button-primary pay-button" type="submit">Pay securely <span aria-hidden="true">↗</span></button>
+            <button id="pay-button" class="button button-primary pay-button" type="submit">Pay with GatherPay <span aria-hidden="true">↗</span></button>
           </form>
+          <p id="payment-success" class="status-message success-message payment-success-panel" role="status" hidden></p>
         </section>
       </div>
     </main>
 
+    <dialog id="payment-processing" class="payment-dialog payment-processing" aria-labelledby="payment-processing-title" aria-describedby="payment-processing-description">
+      <span class="payment-spinner" aria-hidden="true"></span>
+      <h2 id="payment-processing-title">Processing with GatherPay</h2>
+      <p id="payment-processing-description">This demo uses test cards only. No real charge is being made.</p>
+    </dialog>
+    <dialog id="payment-result-dialog" class="payment-dialog payment-result-dialog" aria-labelledby="payment-result-title" aria-describedby="payment-result-message">
+      <span id="payment-result-icon" class="payment-result-icon" aria-hidden="true"></span>
+      <h2 id="payment-result-title"></h2>
+      <p id="payment-result-message"></p>
+      <a id="payment-result-tickets" class="button button-primary" href="/tickets.html" hidden>View my tickets</a>
+      <button id="close-payment-result" class="button button-secondary" type="button">Close</button>
+    </dialog>
+
     <footer class="site-footer">
       <a class="brand footer-brand" href="/"><span class="brand-mark" aria-hidden="true">g</span>gather<span class="brand-period">.</span></a>
       <p>Less scrolling. More stories.</p>
+      <a class="footer-photo-credits" href="/#photo-credits">Photo credits</a>
       <span>MADE FOR SHOWING UP <span class="accent-text">✳</span></span>
     </footer>
   </body>
