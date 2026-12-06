@@ -127,3 +127,22 @@
 **How I fixed it:** Copilot fixed the failing test. I had it remove the SQLite status guards on purpose to show the new CAS test fails ([true, true] instead of [true, false]), then put them back. I ran npm test 20 times in a row and both demo scripts.
 
 **What I learned:** A passing test only matters if it fails when the code is broken: delete the important line and check that something goes red. Races hide in the gap between reading a value and acting on it.
+
+## Build 9: QR check-in, CI, security, demo-ready
+
+**Tool:** GitHub Copilot (VS Code, agent mode)
+
+**What I asked for:** Prompt 9A (HMAC-SHA256 ticket codes with their own TICKET_SECRET and only the reference and issue time inside, staff-only POST /api/checkin decided by one atomic UPDATE ... WHERE status = 'paid', duplicate / cancelled / wrong-event / forged rejections, CSP and other security headers, rate limits on login and check-in, tests including ten simultaneous scans). Then a second prompt for the rest: QR codes on My tickets using the vendored qr.js, a finished check-in page, the GitHub Actions workflow, .env.example, docs/security-checklist.md, the README section and a test that scans the pages for CSP-unsafe code.
+
+**What it produced:** src/lib/ticketToken.js, src/services/checkinService.js, src/http/securityHeaders.js, src/lib/rateLimit.js, public/checkin.html, public/js/pages/checkin.js, QR and Copy code on public/js/pages/tickets.js, .github/workflows/ci.yml, docs/security-checklist.md, test/checkin.test.js and test/html-csp.test.js. npm test: 101 passing, 10 repeat runs all green.
+
+**What it got wrong:**
+- I told it to do the backend (9A) and STOP. It also built a check-in page, the QR display, nav and api changes and .env.example without being asked.
+- That unasked frontend was only half done: the event was a typed ID instead of a dropdown, there was no clear Admit / Do not admit result, the first-used time was a raw ISO string, the box didn't clear after a scan, there was no Copy code button, checked-in tickets showed the raw text "checked_in", and staff weren't sent to the check-in page after logging in.
+- The backend itself was right first time: one atomic UPDATE for check-in, timingSafeEqual with a length check, no name or email in the ticket code, separate secrets with no defaults, and no trust in X-Forwarded-For.
+
+**How I fixed it:** I pushed 9A as its own commit and had the branch reviewed against the spec before going on. Then I wrote a smaller second prompt that fixed only the gaps, told Copilot not to rebuild existing files, and added CI, the security checklist, the README section and a test that fails if any page uses inline scripts, on...= handlers, style="" or innerHTML.
+
+**Demo story ("the AI got this wrong"):** In Build 9 I told Copilot to build only the backend and stop. It also built half a frontend, with a check-in page where staff had to type a raw event ID and no clear Admit or Do not admit. I caught it by reviewing the branch against the spec before running the next prompt, and gave it a narrow prompt that fixed only those gaps instead of letting it rebuild everything.
+
+**What I learned:** A signature proves a code came from us. Only the database can say whether it has been used, and only one atomic UPDATE makes "exactly one admitted" true. Secrets live in .env, never in Git, CI catches breakage before a merge, and "STOP" in a prompt isn't a guarantee, so review before the next step.

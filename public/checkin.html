@@ -28,17 +28,22 @@
             <h1 id="checkin-title" class="page-title">Check in.</h1>
           </div>
         </div>
+        <p id="events-status" class="status-message" role="status" hidden></p>
         <form id="checkin-form" class="form-panel stacked-form checkin-form">
           <div class="filter-field">
             <label for="event-id">Event ID</label>
-            <input id="event-id" name="eventId" type="text" required autocomplete="off">
+            <select id="event-id" name="eventId" required>
+              <option value="">Select an event</option>
+            </select>
           </div>
           <div class="filter-field">
             <label for="ticket-code">Ticket code</label>
-            <input id="ticket-code" name="code" type="text" required autocomplete="off">
+            <textarea id="ticket-code" name="code" rows="3" required autocomplete="off"></textarea>
           </div>
-          <button id="checkin-submit" class="button button-primary" type="submit">Admit attendee</button>
-          <p id="checkin-result" class="status-message checkin-result" role="status" hidden></p>
+          <button id="checkin-submit" class="button button-primary" type="submit">Check in</button>
+          <button id="scan" class="button" type="button" hidden>Scan with camera</button>
+          <video id="camera" hidden muted playsinline></video>
+          <div id="checkin-result" class="status-message checkin-result" role="status" aria-live="assertive" hidden></div>
         </form>
       </section>
     </main>

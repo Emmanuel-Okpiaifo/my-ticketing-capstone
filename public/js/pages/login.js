@@ -31,6 +31,9 @@ function destination(user) {
   if (user.role === 'organizer') {
     return '/organizer.html';
   }
+  if (user.role === 'staff') {
+    return '/checkin.html';
+  }
   return '/';
 }
 
