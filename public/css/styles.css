@@ -473,6 +473,17 @@ h1, h2, h3, p { margin-top: 0; }
 .organizer-tier strong { color: var(--ink); white-space: nowrap; }
 .empty-tier-note { color: var(--subtle); font-size: 11px; }
 .add-tier-form { padding-top: 17px; display: grid; grid-template-columns: 1.2fr 1fr .8fr auto; align-items: end; gap: 10px; border-top: 1px solid #ffffff0b; }
+.organizer-staff { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+.organizer-staff h4 { margin: 0 0 12px; color: var(--muted); font-size: 11px; letter-spacing: .5px; text-transform: uppercase; }
+.organizer-staff-list { margin: 0 0 16px; padding: 0; display: grid; gap: 8px; list-style: none; }
+.organizer-staff-member { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 11px; }
+.organizer-staff-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; }
+.cancel-dialog-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+dialog#cancel-dialog { width: min(460px, calc(100% - 32px)); padding: 26px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--ink); }
+dialog#cancel-dialog::backdrop { background: #000b; }
+dialog#cancel-dialog h2 { margin: 0 0 12px; font: 700 20px "Manrope", sans-serif; }
+dialog#cancel-dialog p { margin: 0 0 20px; color: var(--muted); line-height: 1.6; }
+dialog#cancel-dialog .error-message { color: var(--red); }
 .button-secondary { border-color: #474c43; background: #282d25; color: var(--ink); }
 .button-secondary:hover:not(:disabled) { background: #343a30; }
 .booking-details { margin: 23px 0 0; padding: 18px 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -551,6 +562,7 @@ h1, h2, h3, p { margin-top: 0; }
   .auth-grid { grid-template-columns: 1fr; }
   .organizer-form { grid-template-columns: 1fr; }
   .add-tier-form { grid-template-columns: 1fr 1fr; }
+  .organizer-staff-form { grid-template-columns: 1fr; }
   .booking-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .organizer-event-heading, .booking-heading { align-items: flex-start; }
 }

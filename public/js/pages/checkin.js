@@ -1,4 +1,4 @@
-import { checkInTicket, listEvents } from '../api.js';
+import { checkInTicket, listMyAssignedEvents, listMyEvents } from '../api.js';
 import { renderNav } from '../nav.js';
 import { getSession } from '../session.js';
 import { el, formatDate } from '../ui.js';
@@ -7,8 +7,10 @@ renderNav();
 
 const session = getSession();
 const loginPrompt = document.querySelector('#checkin-login');
+const forbiddenPrompt = document.querySelector('#checkin-forbidden');
 const content = document.querySelector('#checkin-content');
 const eventsStatus = document.querySelector('#events-status');
+const eventField = document.querySelector('#event-selection-field');
 const form = document.querySelector('#checkin-form');
 const submit = document.querySelector('#checkin-submit');
 const result = document.querySelector('#checkin-result');
@@ -17,14 +19,37 @@ const codeInput = document.querySelector('#ticket-code');
 const scanButton = document.querySelector('#scan');
 const video = document.querySelector('#camera');
 
-if (session?.user.role !== 'staff') {
+if (!session) {
   loginPrompt.hidden = false;
+} else if (!['staff', 'organizer'].includes(session.user.role)) {
+  forbiddenPrompt.hidden = false;
 } else {
   content.hidden = false;
   loadEvents();
+  eventSelect.addEventListener('change', () => {
+    if (eventSelect.value) {
+      eventsStatus.hidden = true;
+      eventsStatus.className = 'status-message';
+    }
+  });
+  eventSelect.addEventListener('invalid', () => {
+    if (!eventSelect.value) {
+      eventsStatus.className = 'status-message error-message';
+      eventsStatus.textContent = 'Choose an event first.';
+      eventsStatus.hidden = false;
+    }
+  });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     result.hidden = true;
+    if (!form.elements.eventId.value.trim()) {
+      eventsStatus.className = 'status-message error-message';
+      eventsStatus.textContent = 'Choose an event first.';
+      eventsStatus.hidden = false;
+      eventSelect.focus();
+      return;
+    }
+    eventsStatus.hidden = true;
     submit.disabled = true;
     try {
       const admission = await checkInTicket({
@@ -34,6 +59,7 @@ if (session?.user.role !== 'staff') {
       result.className = 'status-message success-message checkin-result';
       result.replaceChildren(
         el('h2', {}, 'Admit'),
+        el('p', {}, `Admits ${admission.quantity} people`),
         el('p', {}, `${admission.quantity} × ${admission.tierName}`),
         el('p', {}, `Booking ${admission.reference}`),
       );
@@ -66,13 +92,20 @@ if (session?.user.role !== 'staff') {
 
 async function loadEvents() {
   try {
-    const { events } = await listEvents({ sort: 'date' });
+    const { events } = session.user.role === 'staff'
+      ? await listMyAssignedEvents()
+      : await listMyEvents();
     if (events.length === 0) {
       eventSelect.disabled = true;
-      eventsStatus.textContent = 'No published events.';
+      eventField.hidden = true;
+      eventsStatus.textContent = session.user.role === 'staff'
+        ? 'You are not assigned to any events yet. Ask an organizer to add you.'
+        : 'No events to check in.';
       eventsStatus.hidden = false;
       return;
     }
+    eventField.hidden = false;
+    eventSelect.disabled = false;
     eventSelect.replaceChildren(
       el('option', { value: '' }, 'Select an event'),
       ...events.map((event) =>

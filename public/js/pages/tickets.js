@@ -20,8 +20,16 @@ const bookingList = document.querySelector('#booking-list');
 const waitlistLoading = document.querySelector('#waitlist-loading');
 const waitlistError = document.querySelector('#waitlist-error');
 const waitlistList = document.querySelector('#waitlist-list');
+const cancelDialog = document.querySelector('#cancel-dialog');
+const cancelConfirmation = document.querySelector('#cancel-confirmation');
+const cancelDialogError = document.querySelector('#cancel-dialog-error');
+const confirmCancelButton = document.querySelector('#confirm-cancel');
+const keepTicketButton = document.querySelector('#keep-ticket');
 
 let countdownTimer = null;
+let currentBookings = [];
+let currentWaitlistEntries = null;
+let cancelReference = null;
 
 renderNav();
 
@@ -77,6 +85,12 @@ function bookingCard(booking) {
     el('div', {}, [el('dt', {}, 'Total'), el('dd', {}, formatMoney(booking.totalCents))]),
     el('div', {}, [el('dt', {}, 'Reference'), el('dd', { className: 'booking-reference' }, booking.reference)]),
   ];
+  if (booking.status === 'paid' || booking.status === 'checked_in') {
+    details.push(el('div', {}, [
+      el('dt', {}, 'Admission'),
+      el('dd', {}, `Admits ${booking.quantity} people`),
+    ]));
+  }
   if (booking.status === 'refunded') {
     details.push(el('div', {}, [
       el('dt', {}, 'Refunded'),
@@ -135,7 +149,7 @@ function bookingCard(booking) {
   const statusText = booking.status === 'checked_in' ? 'Checked in' : booking.status;
   if (booking.status === 'checked_in' && booking.checkedInAt) {
     details.push(el('div', {}, [
-      el('dt', {}, 'Admission'),
+      el('dt', {}, 'Checked in'),
       el('dd', {}, `Checked in ${formatDate(booking.checkedInAt)}`),
     ]));
   }
@@ -255,12 +269,12 @@ function bookingCard(booking) {
         cancelButton.disabled = true;
         try {
           const preview = await refundPreview(booking.reference);
-          const confirmation =
+          cancelReference = booking.reference;
+          cancelConfirmation.textContent =
             `You will get back ${formatMoney(preview.refundCents)} ` +
-            `(${preview.percent}% of ${formatMoney(preview.amountCents)})`;
-          if (!window.confirm(confirmation)) return;
-          await cancelBooking(booking.reference);
-          await loadBookings();
+            `(${preview.percent}% of ${formatMoney(preview.amountCents)}).`;
+          clearError(cancelDialogError);
+          cancelDialog.showModal();
         } catch (error) {
           showError(actionError, error.message || 'The booking could not be cancelled.');
         } finally {
@@ -279,6 +293,12 @@ function bookingCard(booking) {
 
 function waitlistCard(entry) {
   const event = entry.event ?? {};
+  const acceptedBooking = entry.status === 'accepted' && currentBookings.some((booking) =>
+    booking.eventId === entry.eventId &&
+    booking.tierId === entry.tierId &&
+    ['paid', 'checked_in'].includes(booking.status)
+  );
+  const statusText = acceptedBooking ? 'Booked' : entry.status;
   const card = el('article', { className: 'waitlist-entry' }, [
     el('div', { className: 'booking-heading' }, [
       el('div', {}, [
@@ -290,7 +310,9 @@ function waitlistCard(entry) {
           event.venue ? ` · ${event.venue}` : '',
         ]),
       ]),
-      el('span', { className: `booking-status booking-status-${entry.status}` }, entry.status),
+      el('span', {
+        className: `booking-status booking-status-${acceptedBooking ? 'booked' : entry.status}`,
+      }, statusText),
     ]),
   ]);
 
@@ -344,6 +366,10 @@ async function loadBookings() {
   clearError(errorMessage);
   try {
     const { bookings } = await listMyBookings();
+    currentBookings = bookings;
+    if (currentWaitlistEntries !== null) {
+      waitlistList.replaceChildren(...currentWaitlistEntries.map(waitlistCard));
+    }
     if (bookings.length === 0) {
       bookingList.replaceChildren(el('div', { className: 'empty-state' }, [
         el('span', { className: 'empty-mark', 'aria-hidden': 'true' }, '✳'),
@@ -368,6 +394,7 @@ async function loadWaitlist() {
   clearError(waitlistError);
   try {
     const { entries } = await listMyWaitlist();
+    currentWaitlistEntries = entries;
     if (entries.length === 0) {
       waitlistList.replaceChildren(el('div', { className: 'empty-state' }, [
         el('p', {}, 'You are not on any event waitlists.'),
@@ -382,6 +409,27 @@ async function loadWaitlist() {
     waitlistLoading.hidden = true;
   }
 }
+
+confirmCancelButton.addEventListener('click', async () => {
+  if (!cancelReference) return;
+  confirmCancelButton.disabled = true;
+  clearError(cancelDialogError);
+  try {
+    await cancelBooking(cancelReference);
+    cancelDialog.close();
+    await loadBookings();
+    await loadWaitlist();
+  } catch (error) {
+    showError(cancelDialogError, error.message || 'The booking could not be cancelled.');
+  } finally {
+    confirmCancelButton.disabled = false;
+  }
+});
+
+keepTicketButton.addEventListener('click', () => cancelDialog.close());
+cancelDialog.addEventListener('close', () => {
+  cancelReference = null;
+});
 
 if (getSession()?.user.role !== 'attendee') {
   loading.hidden = true;

@@ -14,7 +14,16 @@ const database = openDatabase(DATABASE_PATH);
 
 try {
   const repository = createSQLiteRepository(database);
-  if ((await repository.listEvents()).length > 0) {
+  const existingEvents = await repository.listEvents();
+  if (existingEvents.length > 0) {
+    const seededStaff = await repository.findUserByEmail('staff@example.test');
+    if (seededStaff) {
+      for (const event of existingEvents) {
+        if (event.organizerId === 'seed-organizer') {
+          await repository.assignStaffToEvent(event.id, seededStaff.id);
+        }
+      }
+    }
     console.log('Database already has events; seed skipped.');
   } else {
     const seedPassword = process.env.SEED_PASSWORD ?? randomBytes(18).toString('base64url');
@@ -74,6 +83,7 @@ try {
       await repository.saveTier(event.id, tier);
       publishEvent(store, event.id);
       await repository.saveEvent(event);
+      await repository.assignStaffToEvent(event.id, 'seed-staff');
       console.log(`Seeded event ${event.id} with tier ${tier.id}.`);
     }
   }

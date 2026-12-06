@@ -17,6 +17,16 @@ CREATE TABLE IF NOT EXISTS events (
   FOREIGN KEY (organizer_id) REFERENCES users(id)
 );
 
+CREATE TABLE IF NOT EXISTS event_staff (
+  event_id TEXT NOT NULL,
+  staff_user_id TEXT NOT NULL,
+  PRIMARY KEY (event_id, staff_user_id),
+  FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+  FOREIGN KEY (staff_user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS event_staff_staff_user_idx ON event_staff(staff_user_id);
+
 CREATE TABLE IF NOT EXISTS ticket_tiers (
   id TEXT PRIMARY KEY,
   event_id TEXT NOT NULL,

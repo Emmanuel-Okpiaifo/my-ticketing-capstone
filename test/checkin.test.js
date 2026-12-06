@@ -36,6 +36,13 @@ async function createPaidTicket(app, clock, startsInDays = 10) {
     token: organizer.body.token,
   });
   assert.equal(publish.statusCode, 200);
+  for (const assignedStaff of [staff, secondStaff]) {
+    const assignment = await app.call('POST', `/api/events/${event.id}/staff`, {
+      token: organizer.body.token,
+      body: { email: assignedStaff.body.user.email },
+    });
+    assert.equal(assignment.statusCode, 201);
+  }
   const created = await app.call('POST', '/api/bookings', {
     token: attendee.body.token,
     body: { tierId: tierResponse.body.id, quantity: 1 },
@@ -179,16 +186,19 @@ test('pending, cancelled tickets and tickets for another event are rejected dist
   assert.equal(cancelledTicket.body.error.code, 'TICKET_CANCELLED');
 });
 
-test('only staff can scan tickets and missing authentication returns 401', async (t) => {
+test('attendees and non-owner organizers cannot scan, event owners can, and missing auth returns 401', async (t) => {
   const clock = createFakeClock('2027-01-01T00:00:00.000Z');
   const app = await startApp(t, { clock, ticketSecret: TEST_TICKET_SECRET });
   const { organizer, attendee, staff, event, booking } = await createPaidTicket(app, clock);
+  const otherOrganizer = await app.signup('Other Organizer', 'organizer');
 
-  for (const user of [attendee, organizer]) {
+  for (const user of [attendee, otherOrganizer]) {
     const response = await scan(app, user.body.token, event.id, booking.ticketCode);
     assert.equal(response.statusCode, 403);
     assert.equal(response.body.error.code, 'FORBIDDEN');
   }
+  const ownerScan = await scan(app, organizer.body.token, event.id, booking.ticketCode);
+  assert.equal(ownerScan.statusCode, 200);
   const unauthenticated = await app.call('POST', '/api/checkin', {
     body: { eventId: event.id, code: booking.ticketCode },
   });

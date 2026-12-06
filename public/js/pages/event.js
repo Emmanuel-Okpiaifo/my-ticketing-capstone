@@ -2,6 +2,7 @@ import {
   createBooking,
   getEvent,
   joinWaitlist,
+  listMyBookings,
   pay,
 } from '../api.js';
 import { paymentTokenForCardNumber } from '../mockApi.js';
@@ -35,6 +36,8 @@ const payButton = document.querySelector('#pay-button');
 
 let activeBooking = null;
 let countdownTimer = null;
+let existingBookings = [];
+let bookingLookupFailed = false;
 
 renderNav();
 
@@ -46,6 +49,11 @@ function message(element, value) {
 function clearMessage(element) {
   element.textContent = '';
   element.hidden = true;
+}
+
+function isActiveBooking(booking) {
+  return ['paid', 'checked_in'].includes(booking.status) ||
+    (booking.status === 'pending' && Date.parse(booking.holdUntil) > Date.now());
 }
 
 function renderTier(tier) {
@@ -74,7 +82,17 @@ function renderTier(tier) {
     ? el('span', { className: 'sold-out-chip' }, 'Sold out')
     : el('span', { className: 'tier-remaining' }, `${tier.remaining} left`);
   const session = getSession();
-  const waitlistAction = soldOut
+  const existingBooking = existingBookings.find((booking) =>
+    booking.tierId === tier.id && isActiveBooking(booking)
+  );
+  const bookingStatus = existingBooking
+    ? existingBooking.status === 'pending'
+      ? 'You have a ticket hold for this tier.'
+      : existingBooking.status === 'checked_in'
+        ? 'You are already checked in for this tier.'
+        : 'You already have a booking for this tier.'
+    : null;
+  const waitlistAction = soldOut && !existingBooking && !bookingLookupFailed
     ? session?.user.role === 'attendee'
       ? el('button', {
           className: 'button button-secondary',
@@ -92,7 +110,9 @@ function renderTier(tier) {
       el('h3', { className: 'tier-name' }, tier.name),
       el('p', { className: 'tier-price' }, formatMoney(tier.priceCents)),
       el('p', { id: `${quantityId}-help`, className: 'tier-help' },
-        soldOut ? 'This ticket type is no longer available.' : `Up to ${Math.min(10, tier.remaining)} per booking.`),
+        soldOut
+          ? bookingStatus ?? 'This ticket type is no longer available.'
+          : `Up to ${Math.min(10, tier.remaining)} ${tier.remaining === 1 ? 'ticket' : 'tickets'} per booking.`),
     ]),
     el('div', { className: 'tier-actions' }, [
       remainingLabel,
@@ -149,7 +169,11 @@ async function bookTier(tier, quantityInput, button) {
   }
   const quantity = Number(quantityInput.value);
   if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 10 || quantity > tier.remaining) {
-    message(bookingError, `Choose between 1 and ${Math.min(10, tier.remaining)} tickets.`);
+    const maximum = Math.min(10, tier.remaining);
+    message(
+      bookingError,
+      `Choose between 1 and ${maximum} ${maximum === 1 ? 'ticket' : 'tickets'}.`,
+    );
     quantityInput.focus();
     return;
   }
@@ -158,6 +182,7 @@ async function bookTier(tier, quantityInput, button) {
   button.textContent = 'Holding your seats…';
   try {
     activeBooking = await createBooking({ tierId: tier.id, quantity });
+    existingBookings.push(activeBooking);
     message(bookingStatus, 'Your seats are held. Complete checkout before the timer ends.');
     bookingSummary.textContent =
       `${quantity} × ${tier.name} · ${formatMoney(activeBooking.totalCents)} total`;
@@ -220,7 +245,7 @@ function renderEvent(event) {
     el('span', { className: 'event-art-symbol', 'aria-hidden': 'true' }, '✳'),
   );
   availability.textContent = event.availableSeats > 0
-    ? `${event.availableSeats} seats still available`
+    ? `${event.availableSeats} ${event.availableSeats === 1 ? 'seat' : 'seats'} still available`
     : 'All tickets are sold out';
   const prices = event.tiers.map((tier) => tier.priceCents);
   startingPrice.textContent = prices.length
@@ -235,6 +260,18 @@ async function loadEvent() {
   clearMessage(errorMessage);
   try {
     const event = await getEvent(eventId);
+    const session = getSession();
+    existingBookings = [];
+    bookingLookupFailed = false;
+    if (session?.user.role === 'attendee') {
+      try {
+        const { bookings } = await listMyBookings();
+        existingBookings = bookings.filter((booking) => booking.eventId === event.id);
+      } catch {
+        bookingLookupFailed = true;
+        message(bookingError, 'Your existing bookings could not be checked. The waitlist is unavailable.');
+      }
+    }
     renderEvent(event);
     loading.hidden = true;
     content.hidden = false;
@@ -270,7 +307,14 @@ paymentForm.addEventListener('submit', async (event) => {
   payButton.textContent = 'Processing payment…';
   try {
     const booking = await pay(activeBooking.reference, token);
-    message(paymentSuccess, `Payment complete. Your booking reference is ${booking.reference}.`);
+    existingBookings = existingBookings.map((existing) =>
+      existing.reference === booking.reference ? booking : existing
+    );
+    paymentSuccess.replaceChildren(
+      document.createTextNode(`Payment complete. Your booking reference is ${booking.reference}. `),
+      el('a', { href: '/tickets.html' }, 'View my tickets'),
+    );
+    paymentSuccess.hidden = false;
     paymentForm.hidden = true;
     if (countdownTimer !== null) {
       clearInterval(countdownTimer);

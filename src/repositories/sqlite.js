@@ -168,6 +168,47 @@ export function createSQLiteRepository(database) {
       return rows.map((row) => loadEvent(database, row));
     },
 
+    async assignStaffToEvent(eventId, staffUserId) {
+      const result = database.prepare(
+        'INSERT OR IGNORE INTO event_staff (event_id, staff_user_id) VALUES (?, ?)',
+      ).run(eventId, staffUserId);
+      return result.changes === 1;
+    },
+
+    async unassignStaffFromEvent(eventId, staffUserId) {
+      const result = database.prepare(
+        'DELETE FROM event_staff WHERE event_id = ? AND staff_user_id = ?',
+      ).run(eventId, staffUserId);
+      return result.changes === 1;
+    },
+
+    async isStaffAssignedToEvent(eventId, staffUserId) {
+      return Boolean(database.prepare(
+        'SELECT 1 FROM event_staff WHERE event_id = ? AND staff_user_id = ?',
+      ).get(eventId, staffUserId));
+    },
+
+    async listStaffForEvent(eventId) {
+      return database.prepare(`
+        SELECT u.id, u.name, u.email
+        FROM event_staff es
+        JOIN users u ON u.id = es.staff_user_id
+        WHERE es.event_id = ? AND u.role = 'staff'
+        ORDER BY u.name COLLATE NOCASE, u.email COLLATE NOCASE
+      `).all(eventId);
+    },
+
+    async listEventsForStaff(staffUserId) {
+      const rows = database.prepare(`
+        SELECT e.id, e.organizer_id, e.title, e.city, e.venue, e.starts_at, e.published
+        FROM events e
+        JOIN event_staff es ON es.event_id = e.id
+        WHERE es.staff_user_id = ?
+        ORDER BY e.starts_at, e.id
+      `).all(staffUserId);
+      return rows.map((row) => loadEvent(database, row));
+    },
+
     async saveTier(eventId, tier) {
       database.prepare(`
         INSERT INTO ticket_tiers (id, event_id, name, price_cents, capacity)

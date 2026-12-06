@@ -12,10 +12,10 @@ export function registerApiRoutes(
     body: await authService.login(body),
   }));
   router.add('POST', '/api/checkin', async ({ request, body }) => {
-    const user = guards.requireRole(request, 'staff');
+    const user = guards.requireRole(request, 'staff', 'organizer');
     return {
       statusCode: 200,
-      body: await checkinService.checkIn(body, user.id),
+      body: await checkinService.checkIn(body, user),
     };
   });
   router.add('GET', '/api/auth/me', async ({ request }) => {
@@ -53,6 +53,31 @@ export function registerApiRoutes(
   router.add('GET', '/api/my/events', async ({ request }) => {
     const user = guards.requireRole(request, 'organizer');
     return { statusCode: 200, body: { events: await eventService.listForOrganizer(user.id) } };
+  });
+  router.add('GET', '/api/my/assigned-events', async ({ request }) => {
+    const user = guards.requireRole(request, 'staff');
+    return { statusCode: 200, body: { events: await eventService.listForStaff(user.id) } };
+  });
+  router.add('GET', '/api/events/:id/staff', async ({ request, params }) => {
+    const user = guards.requireRole(request, 'organizer');
+    return {
+      statusCode: 200,
+      body: { staff: await eventService.listStaff(params.id, user.id) },
+    };
+  });
+  router.add('POST', '/api/events/:id/staff', async ({ request, params, body }) => {
+    const user = guards.requireRole(request, 'organizer');
+    return {
+      statusCode: 201,
+      body: { staff: await eventService.assignStaff(params.id, body?.email, user.id) },
+    };
+  });
+  router.add('DELETE', '/api/events/:id/staff/:email', async ({ request, params }) => {
+    const user = guards.requireRole(request, 'organizer');
+    return {
+      statusCode: 200,
+      body: await eventService.unassignStaff(params.id, params.email, user.id),
+    };
   });
 
   router.add('POST', '/api/bookings', async ({ request, body }) => {

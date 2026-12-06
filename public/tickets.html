@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#111312">
     <meta name="description" content="Your Gather event bookings.">
     <title>My tickets — Gather</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/css/styles.css">
     <script type="module" src="/js/pages/tickets.js"></script>
   </head>
@@ -50,5 +51,14 @@
       <p>Less scrolling. More stories.</p>
       <span>MADE FOR SHOWING UP <span class="accent-text">✳</span></span>
     </footer>
+    <dialog id="cancel-dialog" aria-labelledby="cancel-dialog-title" aria-describedby="cancel-confirmation">
+      <h2 id="cancel-dialog-title">Cancel this booking?</h2>
+      <p id="cancel-confirmation"></p>
+      <p id="cancel-dialog-error" class="status-message error-message" role="alert" hidden></p>
+      <div class="cancel-dialog-actions">
+        <button id="confirm-cancel" class="button button-primary" type="button">Confirm</button>
+        <button id="keep-ticket" class="button button-secondary" type="button">Keep ticket</button>
+      </div>
+    </dialog>
   </body>
 </html>

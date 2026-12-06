@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#111312">
     <meta name="description" content="Check in attendees with their ticket code.">
     <title>Staff check-in — Gather</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/css/styles.css">
     <script type="module" src="/js/pages/checkin.js"></script>
   </head>
@@ -21,6 +22,10 @@
         <p>Log in with a staff account to check in attendees.</p>
         <a class="button button-primary" href="/login.html?next=%2Fcheckin.html">Log in</a>
       </section>
+      <section id="checkin-forbidden" class="form-panel role-prompt" hidden>
+        <h1 class="page-title">You do not have permission to view this page.</h1>
+        <a class="button button-primary" href="/">Go home</a>
+      </section>
       <section id="checkin-content" hidden aria-labelledby="checkin-title">
         <div class="section-heading page-heading">
           <div>
@@ -30,8 +35,8 @@
         </div>
         <p id="events-status" class="status-message" role="status" hidden></p>
         <form id="checkin-form" class="form-panel stacked-form checkin-form">
-          <div class="filter-field">
-            <label for="event-id">Event ID</label>
+          <div id="event-selection-field" class="filter-field">
+            <label for="event-id">Event</label>
             <select id="event-id" name="eventId" required>
               <option value="">Select an event</option>
             </select>

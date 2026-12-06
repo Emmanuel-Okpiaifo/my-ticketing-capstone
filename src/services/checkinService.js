@@ -14,8 +14,10 @@ export function createCheckinService({ repository, ticketSecret, clock = systemC
   if (
     !repository ||
     typeof repository.getBooking !== 'function' ||
+    typeof repository.getEvent !== 'function' ||
     typeof repository.getTier !== 'function' ||
-    typeof repository.checkInBooking !== 'function'
+    typeof repository.checkInBooking !== 'function' ||
+    typeof repository.isStaffAssignedToEvent !== 'function'
   ) {
     throw new TypeError('A check-in repository is required.');
   }
@@ -27,9 +29,16 @@ export function createCheckinService({ repository, ticketSecret, clock = systemC
   }
 
   return {
-    async checkIn({ eventId, code } = {}, staffId) {
+    async checkIn({ eventId, code } = {}, user) {
       if (typeof eventId !== 'string' || eventId.trim() === '') {
         throw new DomainError('eventId is required.', 'VALIDATION');
+      }
+      if (
+        !user ||
+        typeof user.id !== 'string' ||
+        !['staff', 'organizer'].includes(user.role)
+      ) {
+        throw new DomainError('You are not allowed to check in tickets.', 'FORBIDDEN');
       }
       const verified = verifyTicket(code, ticketSecret);
       if (!verified) {
@@ -42,9 +51,20 @@ export function createCheckinService({ repository, ticketSecret, clock = systemC
       if (booking.eventId !== eventId) {
         throw new DomainError('This ticket is for a different event.', 'WRONG_EVENT');
       }
+      if (user.role === 'staff') {
+        const assigned = await repository.isStaffAssignedToEvent(eventId, user.id);
+        if (!assigned) {
+          throw new DomainError('You are not assigned to this event.', 'FORBIDDEN');
+        }
+      } else {
+        const event = await repository.getEvent(eventId);
+        if (!event || event.organizerId !== user.id) {
+          throw new DomainError('You are not assigned to this event.', 'FORBIDDEN');
+        }
+      }
 
       const checkedInAt = asDate(clock()).toISOString();
-      if (await repository.checkInBooking(booking.reference, checkedInAt, staffId)) {
+      if (await repository.checkInBooking(booking.reference, checkedInAt, user.id)) {
         const tier = await repository.getTier(booking.eventId, booking.tierId);
         return {
           admitted: true,

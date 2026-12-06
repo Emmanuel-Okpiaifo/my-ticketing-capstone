@@ -21,6 +21,7 @@ test('public HTML and JavaScript comply with the CSP-safe markup rules', () => {
   const htmlFiles = collectFiles(publicDirectory, '.html');
   for (const file of htmlFiles) {
     const html = readFileSync(file, 'utf8');
+    assert.match(html, /<link\b(?=[^>]*\brel="icon")(?=[^>]*href="\/favicon\.svg")[^>]*>/i, `${file.pathname}: favicon link required`);
     const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
     const openingScripts = [...html.matchAll(/<script\b/gi)];
     assert.equal(scripts.length, openingScripts.length, `${file.pathname}: every script tag must close`);
@@ -47,7 +48,12 @@ test('public HTML and JavaScript comply with the CSP-safe markup rules', () => {
   const checkinFile = new URL('checkin.html', publicDirectory);
   assert.equal(existsSync(checkinFile), true);
   const checkin = readFileSync(checkinFile, 'utf8');
+  assert.match(checkin, /<label for="event-id">Event<\/label>/);
   assert.match(checkin, /\bid="event-id"/);
   assert.match(checkin, /\bid="ticket-code"/);
   assert.match(checkin, /<button\b(?=[^>]*\bid="scan")(?=[^>]*\shidden(?:\s|>))[^>]*>/i);
+  const tickets = readFileSync(new URL('tickets.html', publicDirectory), 'utf8');
+  assert.match(tickets, /<dialog\b[^>]*\bid="cancel-dialog"/i);
+  const login = readFileSync(new URL('login.html', publicDirectory), 'utf8');
+  assert.match(login, /Staff accounts need an organizer to assign them to an event\./);
 });

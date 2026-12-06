@@ -89,6 +89,25 @@ export function listMyEvents() {
   return request('GET', '/api/my/events');
 }
 
+export function listMyAssignedEvents() {
+  return request('GET', '/api/my/assigned-events');
+}
+
+export function listEventStaff(eventId) {
+  return request('GET', `/api/events/${encodeURIComponent(eventId)}/staff`);
+}
+
+export function assignStaffToEvent(eventId, email) {
+  return request('POST', `/api/events/${encodeURIComponent(eventId)}/staff`, { email });
+}
+
+export function unassignStaffFromEvent(eventId, email) {
+  return request(
+    'DELETE',
+    `/api/events/${encodeURIComponent(eventId)}/staff/${encodeURIComponent(email)}`,
+  );
+}
+
 export function createEvent(input) {
   return request('POST', '/api/events', input);
 }
