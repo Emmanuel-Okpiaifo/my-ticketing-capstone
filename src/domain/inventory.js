@@ -17,11 +17,15 @@ function assertStore(store) {
   }
 }
 
-function requiredText(value, label) {
+function requiredText(value, label, maxLength) {
   if (typeof value !== 'string' || value.trim().length === 0) {
     throw new DomainError(`${label} must be a non-empty string.`, 'VALIDATION');
   }
-  return value.trim();
+  const text = value.trim();
+  if (maxLength !== undefined && text.length > maxLength) {
+    throw new DomainError(`${label} must be no more than ${maxLength} characters.`, 'VALIDATION');
+  }
+  return text;
 }
 
 function positiveSafeInteger(value, label) {
@@ -88,6 +92,20 @@ function validIsoDate(value) {
   );
 }
 
+function validateEventDate(value, now) {
+  if (!validIsoDate(value) || Date.parse(value) < nowTimestamp(now)) {
+    throw new DomainError('Event date must be a valid ISO date string in the future.', 'VALIDATION');
+  }
+}
+
+function nowTimestamp(now) {
+  const timestamp = now instanceof Date ? now.getTime() : now;
+  if (!Number.isFinite(timestamp)) {
+    throw new TypeError('The current time must be a valid Date or timestamp.');
+  }
+  return timestamp;
+}
+
 export function createStore() {
   return {
     events: new Map(),
@@ -95,18 +113,16 @@ export function createStore() {
   };
 }
 
-export function createEvent(store, eventInput) {
+export function createEvent(store, eventInput, now = Date.now()) {
   assertStore(store);
   assertObject(eventInput, 'Event');
-  const title = requiredText(eventInput.title ?? eventInput.name, 'Event title');
-  const city = requiredText(eventInput.city, 'Event city');
-  const venue = requiredText(eventInput.venue, 'Event venue');
+  const title = requiredText(eventInput.title ?? eventInput.name, 'Event title', 120);
+  const city = requiredText(eventInput.city, 'Event city', 80);
+  const venue = requiredText(eventInput.venue, 'Event venue', 80);
   const description = eventInput.description === undefined
     ? `Join us in ${city} at ${venue} for ${title}.`
-    : requiredText(eventInput.description, 'Event description');
-  if (!validIsoDate(eventInput.date)) {
-    throw new DomainError('Event date must be a valid ISO date string.', 'VALIDATION');
-  }
+    : requiredText(eventInput.description, 'Event description', 2000);
+  validateEventDate(eventInput.date, now);
   const event = {
     id: newId(),
     title,
@@ -122,13 +138,37 @@ export function createEvent(store, eventInput) {
   return event;
 }
 
+export function updateEvent(store, eventId, eventInput, now = Date.now()) {
+  assertStore(store);
+  assertObject(eventInput, 'Event');
+  const event = getEvent(store, eventId);
+  const title = requiredText(eventInput.title, 'Event title', 120);
+  const city = requiredText(eventInput.city, 'Event city', 80);
+  const venue = requiredText(eventInput.venue, 'Event venue', 80);
+  const description = eventInput.description === undefined
+    ? event.description ?? ''
+    : requiredText(eventInput.description, 'Event description', 2000);
+  validateEventDate(eventInput.date, now);
+
+  event.title = title;
+  event.name = title;
+  event.city = city;
+  event.venue = venue;
+  event.description = description;
+  event.date = eventInput.date;
+  return event;
+}
+
 export function addTier(store, eventId, tierInput) {
   assertStore(store);
   assertObject(tierInput, 'Ticket tier');
   const event = getEvent(store, eventId);
-  const name = requiredText(tierInput.name, 'Ticket tier name');
+  const name = requiredText(tierInput.name, 'Ticket tier name', 60);
   nonNegativeSafeInteger(tierInput.priceCents, 'Ticket price in cents');
   positiveSafeInteger(tierInput.capacity, 'Ticket capacity');
+  if (tierInput.capacity > 100000) {
+    throw new DomainError('Ticket capacity must not exceed 100000.', 'VALIDATION');
+  }
 
   const tier = {
     id: newId(),

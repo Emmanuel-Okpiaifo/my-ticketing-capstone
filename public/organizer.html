@@ -44,19 +44,19 @@
           <form id="create-event-form" class="organizer-form">
             <div class="filter-field">
               <label for="event-title-input">Event title</label>
-              <input id="event-title-input" name="title" type="text" required>
+              <input id="event-title-input" name="title" type="text" maxlength="120" required>
             </div>
             <div class="filter-field">
               <label for="event-city-input">City</label>
-              <input id="event-city-input" name="city" type="text" required>
+              <input id="event-city-input" name="city" type="text" maxlength="80" required>
             </div>
             <div class="filter-field">
               <label for="event-venue-input">Venue</label>
-              <input id="event-venue-input" name="venue" type="text" required>
+              <input id="event-venue-input" name="venue" type="text" maxlength="80" required>
             </div>
             <div class="filter-field organizer-description-field">
               <label for="event-description-input">Event details</label>
-              <textarea id="event-description-input" name="description" rows="4" required></textarea>
+              <textarea id="event-description-input" name="description" rows="4" maxlength="2000" required></textarea>
               <span class="field-hint">Share what guests can expect, what makes it special, and any useful context.</span>
             </div>
             <div class="filter-field">

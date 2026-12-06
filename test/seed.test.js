@@ -44,4 +44,24 @@ test('seed assigns the demo staff account to each seed event, including an exist
   }
 });
 
+test('an empty SEED_PASSWORD uses a generated value instead of an empty password', () => {
+  const temporaryDirectory = mkdtempSync(path.join(os.tmpdir(), 'ticketing-empty-seed-password-'));
+  const databasePath = path.join(temporaryDirectory, 'ticketing.db');
+  try {
+    const result = spawnSync(process.execPath, ['scripts/seed.js'], {
+      cwd: root,
+      env: {
+        ...process.env,
+        DATABASE_PATH: databasePath,
+        SEED_PASSWORD: '',
+      },
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Generated seed password \(shown once\): \S+/);
+  } finally {
+    rmSync(temporaryDirectory, { recursive: true, force: true });
+  }
+});
+
 

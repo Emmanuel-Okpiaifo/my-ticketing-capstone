@@ -100,6 +100,23 @@ export function createMemoryRepository() {
       return copyEvent(saved);
     },
 
+    async updateEvent(event) {
+      const stored = events.get(event.id);
+      if (!stored) {
+        return false;
+      }
+      events.set(event.id, copyEvent({
+        ...stored,
+        title: event.title,
+        name: event.title,
+        city: event.city,
+        venue: event.venue,
+        description: event.description,
+        date: event.date,
+      }, stored));
+      return true;
+    },
+
     async getEvent(eventId) {
       const event = events.get(eventId);
       return event ? copyEvent(event) : null;

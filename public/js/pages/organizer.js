@@ -5,6 +5,7 @@ import {
   listEventStaff,
   listMyEvents,
   publishEvent,
+  updateEvent,
   unassignStaffFromEvent,
   unpublishEvent,
 } from '../api.js';
@@ -19,11 +20,45 @@ const forbiddenPrompt = document.querySelector('#organizer-forbidden');
 const content = document.querySelector('#organizer-content');
 const eventList = document.querySelector('#my-event-list');
 const createForm = document.querySelector('#create-event-form');
+const createFormTitle = document.querySelector('#create-event-title');
+const createFormSubmit = createForm.querySelector('button[type="submit"]');
+const cancelEditButton = el('button', {
+  className: 'button button-secondary',
+  type: 'button',
+  hidden: true,
+  on: {
+    click: () => resetCreateForm(),
+  },
+}, 'Cancel edit');
+const formActions = el('div', { className: 'organizer-form-actions' });
+createFormSubmit.replaceWith(formActions);
+formActions.append(createFormSubmit, cancelEditButton);
 const eventCount = document.querySelector('#organizer-stat-events');
 const publishedCount = document.querySelector('#organizer-stat-published');
 const staffCount = document.querySelector('#organizer-stat-staff');
+let editingEventId = null;
+let sessionExpired = false;
 
 renderNav();
+
+function showExpiredSession() {
+  sessionExpired = true;
+  content.hidden = true;
+  loginPrompt.querySelector('p').textContent = 'Your session has expired. Please log in again.';
+  loginPrompt.hidden = false;
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('gather:session-expired', showExpiredSession);
+}
+
+function resetCreateForm() {
+  editingEventId = null;
+  createForm.reset();
+  createFormTitle.textContent = 'Create an event';
+  createFormSubmit.textContent = 'Create draft';
+  cancelEditButton.hidden = true;
+}
 
 function showError(message) {
   errorMessage.textContent = message;
@@ -36,7 +71,13 @@ function addTierForm(event) {
   const nameId = `${formId}-name`;
   const priceId = `${formId}-price`;
   const capacityId = `${formId}-capacity`;
-  const nameInput = el('input', { id: nameId, name: 'name', type: 'text', required: true });
+  const nameInput = el('input', {
+    id: nameId,
+    name: 'name',
+    type: 'text',
+    maxLength: 60,
+    required: true,
+  });
   const priceInput = el('input', {
     id: priceId,
     name: 'priceNaira',
@@ -53,6 +94,7 @@ function addTierForm(event) {
     min: '1',
     step: '1',
     inputMode: 'numeric',
+    max: '100000',
     required: true,
   });
   const form = el('form', {
@@ -219,6 +261,29 @@ function eventCard(event, staffMembers) {
     },
   }, event.published ? 'Unpublish' : 'Publish');
 
+  const editButton = el('button', {
+    className: 'button button-secondary',
+    type: 'button',
+    on: {
+      click: () => {
+        editingEventId = event.id;
+        createForm.elements.title.value = event.title;
+        createForm.elements.city.value = event.city;
+        createForm.elements.venue.value = event.venue;
+        createForm.elements.description.value = event.description ?? '';
+        const startsAt = new Date(event.startsAt);
+        createForm.elements.startsAt.value = new Date(
+          startsAt.getTime() - startsAt.getTimezoneOffset() * 60000,
+        ).toISOString().slice(0, 16);
+        createFormTitle.textContent = 'Edit event';
+        createFormSubmit.textContent = 'Save changes';
+        cancelEditButton.hidden = false;
+        createForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        createForm.elements.title.focus();
+      },
+    },
+  }, 'Edit');
+
   return el('article', { className: 'organizer-event-card' }, [
     el('div', { className: 'organizer-event-heading' }, [
       el('div', {}, [
@@ -228,7 +293,7 @@ function eventCard(event, staffMembers) {
         el('h3', { className: 'panel-title' }, event.title),
         el('p', { className: 'booking-event-meta' }, `${event.city} · ${event.venue} · ${formatDate(event.startsAt)}`),
       ]),
-      publishButton,
+      el('div', { className: 'organizer-event-actions' }, [editButton, publishButton]),
     ]),
     el('div', { className: 'organizer-tiers' }, [
       el('h4', {}, 'Ticket tiers'),
@@ -244,6 +309,9 @@ async function loadMyEvents() {
   errorMessage.hidden = true;
   try {
     const { events } = await listMyEvents();
+    if (sessionExpired) {
+      return;
+    }
     eventCount.textContent = String(events.length);
     publishedCount.textContent = String(events.filter((event) => event.published).length);
     if (events.length === 0) {
@@ -260,10 +328,16 @@ async function loadMyEvents() {
         eventCard(event, staffLists[index].staff)
       ));
     }
-    content.hidden = false;
+    if (!sessionExpired) {
+      content.hidden = false;
+    }
     animateEntrance(eventList);
   } catch (error) {
-    showError(error.message || 'Your events could not be loaded.');
+    if (error.code === 'UNAUTHENTICATED') {
+      showExpiredSession();
+    } else {
+      showError(error.message || 'Your events could not be loaded.');
+    }
   } finally {
     loading.hidden = true;
   }
@@ -284,18 +358,28 @@ createForm.addEventListener('submit', async (event) => {
   const button = createForm.querySelector('button[type="submit"]');
   button.disabled = true;
   try {
-    await createEvent({
+    const input = {
       title: String(data.get('title') ?? '').trim(),
       city: String(data.get('city') ?? '').trim(),
       venue: String(data.get('venue') ?? '').trim(),
       description: String(data.get('description') ?? '').trim(),
       startsAt,
-    });
-    showToast('Event created as a draft.');
-    createForm.reset();
+    };
+    if (editingEventId) {
+      await updateEvent(editingEventId, input);
+      showToast('Event changes saved.');
+    } else {
+      await createEvent(input);
+      showToast('Event created as a draft.');
+    }
+    resetCreateForm();
     await loadMyEvents();
   } catch (error) {
-    showError(error.message || 'The event could not be created.');
+    if (error.code === 'UNAUTHENTICATED') {
+      showExpiredSession();
+    } else {
+      showError(error.message || 'The event could not be saved.');
+    }
   } finally {
     button.disabled = false;
   }

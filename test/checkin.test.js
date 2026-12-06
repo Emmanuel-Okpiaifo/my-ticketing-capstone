@@ -327,6 +327,7 @@ test('production server refuses missing secrets and the env template has no valu
   const ignore = readFileSync(path.join(TEST_DIRECTORY, '.gitignore'), 'utf8');
   assert.ok(ignore.split(/\r?\n/).some((line) => line.trim() === '.env'));
   const envExample = readFileSync(path.join(TEST_DIRECTORY, '.env.example'), 'utf8');
+  assert.match(envExample, /^SEED_PASSWORD=$/m);
   for (const line of envExample.split(/\r?\n/).filter((entry) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(entry))) {
     assert.equal(line.slice(line.indexOf('=') + 1), '', `${line} should not contain a value`);
   }

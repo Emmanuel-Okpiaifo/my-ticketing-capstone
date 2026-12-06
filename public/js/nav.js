@@ -58,3 +58,7 @@ export function renderNav() {
   });
   nav.replaceChildren(menuButton, navItems, ...(loginLink ? [loginLink] : []));
 }
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('gather:session-expired', renderNav);
+}

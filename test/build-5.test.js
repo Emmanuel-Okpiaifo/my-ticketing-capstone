@@ -73,7 +73,7 @@ test('SQLite constraints and Build 4 API data persist after a server restart', a
       title: 'Persistent event',
       city: 'Lagos',
       venue: 'Test Hall',
-      startsAt: '2026-12-05T17:00:00Z',
+      startsAt: '2027-12-05T17:00:00Z',
     }),
   });
   assert.equal(eventResponse.statusCode, 201);

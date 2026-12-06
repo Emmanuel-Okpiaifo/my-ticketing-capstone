@@ -55,6 +55,12 @@ function bookingExpiredError() {
   return new DomainError('The booking hold has expired.', 'BOOKING_EXPIRED');
 }
 
+function assertEventNotStarted(event, now) {
+  if (Date.parse(event.date) <= now.getTime()) {
+    throw new DomainError('The event has already started.', 'EVENT_STARTED');
+  }
+}
+
 export function createBookingService(
   repository,
   paymentGateway,
@@ -156,6 +162,8 @@ export function createBookingService(
       if (!tierResult) {
         throw new DomainError(`Ticket tier "${input.tierId}" was not found.`, 'NOT_FOUND');
       }
+      const now = asDate(clock());
+      assertEventNotStarted(tierResult.event, now);
       const domainStore = createStore();
       domainStore.events.set(tierResult.event.id, tierResult.event);
       const booking = bookDomainTickets(domainStore, {
@@ -173,7 +181,7 @@ export function createBookingService(
         domainStore.bookingsByReference.set(booking.reference, booking);
       }
 
-      const createdAt = asDate(clock()).toISOString();
+      const createdAt = now.toISOString();
       const reserved = await repository.reserveSeats(
         tierResult.event.id,
         tierResult.tier.id,
@@ -223,6 +231,7 @@ export function createBookingService(
       if (!tierResult || tierResult.event.id !== entry.eventId) {
         throw new DomainError(`Ticket tier "${entry.tierId}" was not found.`, 'NOT_FOUND');
       }
+      assertEventNotStarted(tierResult.event, asDate(clock()));
       if (typeof userId !== 'string' || userId.trim() === '') {
         throw new DomainError('Attendee id must be a non-empty string.', 'VALIDATION');
       }
@@ -261,6 +270,11 @@ export function createBookingService(
         throw new DomainError(`Booking "${reference}" was not found.`, 'NOT_FOUND');
       }
       requireBookingOwner(booking, userId);
+      const event = await repository.getEvent(booking.eventId);
+      if (!event) {
+        throw new DomainError(`Event "${booking.eventId}" was not found.`, 'NOT_FOUND');
+      }
+      assertEventNotStarted(event, asDate(clock()));
       if (paymentsInProgress.has(reference)) {
         throw new DomainError('A payment is already in progress for this booking.', 'INVALID_TRANSITION');
       }

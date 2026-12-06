@@ -216,7 +216,7 @@ export function createApp({
     clock,
   });
   const services = {
-    eventService: createEventService(repository),
+    eventService: createEventService(repository, { clock }),
     bookingService,
     waitlistService,
     checkinService: createCheckinService({ repository, ticketSecret, clock }),

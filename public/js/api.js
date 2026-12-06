@@ -34,6 +34,9 @@ async function request(method, path, body) {
     const message = result?.error?.message ?? 'The request could not be completed.';
     if (response.status === 401 && code === 'UNAUTHENTICATED') {
       clearSession();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('gather:session-expired'));
+      }
     }
     const error = new Error(message);
     error.status = response.status;
@@ -110,6 +113,10 @@ export function unassignStaffFromEvent(eventId, email) {
 
 export function createEvent(input) {
   return request('POST', '/api/events', input);
+}
+
+export function updateEvent(eventId, input) {
+  return request('PATCH', `/api/events/${encodeURIComponent(eventId)}`, input);
 }
 
 export function addTier(eventId, input) {

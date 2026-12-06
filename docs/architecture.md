@@ -27,6 +27,8 @@ flowchart TB
 erDiagram
   USERS ||--o{ EVENTS : organizes
   USERS ||--o{ BOOKINGS : makes
+  USERS ||--o{ EVENT_STAFF : assigned
+  EVENTS ||--o{ EVENT_STAFF : has
   EVENTS ||--o{ TICKET_TIERS : offers
   TICKET_TIERS ||--o{ BOOKINGS : reserves
 
@@ -43,6 +45,7 @@ erDiagram
     string title
     string city
     string venue
+    string description
     datetime starts_at
     boolean published
   }
@@ -62,11 +65,18 @@ erDiagram
     integer quantity
     integer total_cents
     string status
+    string payment_id
     datetime created_at
     datetime paid_at
     datetime cancelled_at
     string cancel_reason
     integer refund_cents
+    datetime checked_in_at
+    string checked_in_by
+  }
+  EVENT_STAFF {
+    string event_id PK, FK
+    string staff_user_id PK, FK
   }
   WAITLIST_ENTRIES {
     string id PK

@@ -23,7 +23,7 @@ function addEvent(store, {
   title,
   city = 'Lagos',
   venue = 'Main Hall',
-  date = '2026-12-05',
+  date = '2027-12-05',
   tiers = [],
   published = false,
 }) {
@@ -100,13 +100,13 @@ test('event descriptions are preserved in summaries and omitted descriptions get
     city: 'Lagos',
     venue: 'Landmark Centre',
     description: 'Lightning talks, live demos, and time to connect with local builders.',
-    date: '2026-12-05',
+    date: '2027-12-05',
   });
   const defaulted = createEvent(store, {
     title: 'Abuja Jazz Night',
     city: 'Abuja',
     venue: 'City Arts Hall',
-    date: '2026-12-06',
+    date: '2027-12-06',
   });
 
   assert.equal(
@@ -119,8 +119,8 @@ test('event descriptions are preserved in summaries and omitted descriptions get
 test('S02: missing title or city and invalid dates reject without saving an event', () => {
   const store = makeStore();
   for (const input of [
-    { city: 'Lagos', venue: 'Hall', date: '2026-12-05' },
-    { title: 'Meetup', venue: 'Hall', date: '2026-12-05' },
+    { city: 'Lagos', venue: 'Hall', date: '2027-12-05' },
+    { title: 'Meetup', venue: 'Hall', date: '2027-12-05' },
     { title: 'Meetup', city: 'Lagos', venue: 'Hall', date: '2026-02-30' },
   ]) {
     expectDomainCode(() => createEvent(store, input), 'VALIDATION');

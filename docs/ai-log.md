@@ -157,6 +157,10 @@
 
 **What I decided:** I changed the sign-up plan from attendee-only to keeping all three roles. Organizer access is limited to events they own, and staff access depends on an organizer assigning them to an event.
 
+**What it got wrong:** The first signup-role approach would have removed organizer and staff signup instead of retaining all three roles with ownership and assignment checks.
+
+**What I changed:** Kept attendee, organizer, and staff signup available; restricted organizer event management to owners and added explicit staff-to-event assignment.
+
 **What I verified:** `npm test`: 105 passing, 0 failing. `git diff --check` was clean. In the browser, an unassigned staff signup showed the assignment message; an organizer created an event and assigned staff; and the check-in page displayed the organizer's event.
 
 ## Afro-Modern Vibrant frontend redesign (6 December 2026)
@@ -166,6 +170,10 @@
 **What I asked for:** Restyle every page to match the supplied Afro-Modern Vibrant reference, including the green/gold/cream palette, Kente and diamond patterns, responsive layouts, ticket and check-in states, and event photography served from ImageKit with local fallbacks. Keep the existing page hooks and strict CSP, change only the CSP image source, and add this redesign to the AI log.
 
 **What it produced:** Replaced the shared stylesheet; restyled the home, event, tickets, check-in, organizer, and login experiences; added responsive navigation, date filtering, event-image selection/fallbacks, and a photo-credits section. The organizer event and staff views now use styled tables, and ticket/check-in panels have the requested visual states.
+
+**What it got wrong:** The initial pass still needed visual corrections to the logged-in navigation, payment-success placement, hero image loading, mobile photo credits, and the mockup-specific search and showcase sections.
+
+**What I changed:** Follow-up polish corrected those components while retaining the existing page hooks and CSP restrictions.
 
 **What I verified:** `npm test`: 108 passing, 0 failing. `git diff --check` was clean. Browser checks at 360px, 768px, and 1280px showed one, two, and four event columns; the mobile menu opened; event details rendered their ticket tier; and local image fallbacks loaded after ImageKit returned 404s. No CSP refusal errors were observed.
 
@@ -179,7 +187,11 @@
 
 **What it produced:** Added exact-title photo overrides for all seed events, descriptive alt text for the four unique images, four photo-credit rows, and regression tests for distinct mappings and organizer-event keyword fallback.
 
-**What I verified:** `npm test`: 114 passing, 0 failing. `git diff --check` and JavaScript syntax checks passed.
+**What it got wrong:** Keyword matching alone did not guarantee a distinct image for every seeded event.
+
+**What I changed:** Added exact seed-title mappings while preserving keyword fallback for organizer-created events, then added alt text, credits, and regression tests for those cases.
+
+**What I verified:** `npm test`: 132 passing, 0 failing. `git diff --check` and JavaScript syntax checks passed.
 
 ## Checkout and photo-credit fixes (6 December 2026)
 
@@ -189,7 +201,11 @@
 
 **What it produced:** Updated the success panel copy and countdown cleanup, added a toast-dismiss helper, hid the empty saved-card panel, and added hash-aware opening and scrolling for the photo credits disclosure.
 
-**What I verified:** `npm test`: 114 passing, 0 failing. JavaScript syntax checks and `git diff --check` passed.
+**What it got wrong:** Successful checkout left hold wording and a hold toast visible; the saved-card panel also opened while empty, and a Photo Credits hash did not open its disclosure.
+
+**What I changed:** Replaced the hold copy after payment, cleared the toast, kept empty saved cards hidden, and opened and scrolled the credits disclosure on load or hash changes.
+
+**What I verified:** `npm test`: 132 passing, 0 failing. JavaScript syntax checks and `git diff --check` passed.
 
 ## Afro-Modern polish pass (6 December 2026)
 
@@ -199,4 +215,64 @@
 
 **What it produced:** Updated the nav rendering, moved payment success outside the form, refined the responsive search and photo-credit layouts, adjusted the hero, and added the two accessible showcases. Added a regression assertion for the payment panel placement.
 
+**What it got wrong:** The first pass missed some mockup details: the floating search bar, visible-but-subtle hero pattern, and the two ticket/check-in showcase sections.
+
+**What I changed:** Reworked the search layout and pattern opacity, added the decorative showcases using the real page styles, and fixed the reported nav, payment, image-loading, and mobile-credits issues.
+
 **What I verified:** `npm test` and `git diff --check` passed. Browser checks at 360px, 768px, and 1280px confirmed the event grid changes from one to two to four columns without horizontal overflow; payment success is outside the form, and a logged-in nav renders without `"null"`.
+
+## GatherPay checkout and event content (6 December 2026)
+
+**Tool:** GitHub Copilot (VS Code, agent mode)
+
+**What I asked for:** Make the simulated payment experience read as GatherPay, separate sign-in and sign-up, provide fuller event descriptions, and seed 11 events with their own photos while retaining token-only demo-card handling.
+
+**What it produced:** A GatherPay-branded checkout with optional saved test-card tokens, separate login and signup pages, populated event descriptions, and 11 detailed seed events with unique photo mappings and credits.
+
+**What it got wrong:** The initial checkout layout looked stretched on desktop, and the ticket copy action clipped; event details and seeded content also needed further completion.
+
+**What I changed:** Constrained the card layout, fixed the ticket action sizing, populated event descriptions, and completed the 11-event seed and image-credit set.
+
+**What I verified:** The event-image and saved-demo-card regression tests passed as part of the 132-test suite; earlier browser checks also confirmed responsive layouts and image fallbacks.
+
+## Pre-submission audit fixes (6 December 2026)
+
+**Tool:** GitHub Copilot (VS Code, agent mode)
+
+**What I asked for:** Add owner-only event editing; prevent past-event creation, updates, booking, payment, and waitlist actions; enforce text and capacity limits; handle expired sessions; improve text contrast and wrapping; correct payment-card imports; and synchronize setup, API, architecture, security, and AI-log documentation.
+
+**What it produced:** A validated `PATCH /api/events/:id` flow with SQLite and memory repository updates, event-start checks across public listing and booking/waitlist services, the requested length limits and form attributes, session-expiry notification and login prompts, text wrapping and contrast updates, import corrections, and the documentation changes.
+
+**What it got wrong:** The pre-audit implementation had no event-edit endpoint or service-level protection against started events, and it did not consistently cap user-provided text or handle expired sessions on protected pages.
+
+**What I changed:** Added owner and role checks, deterministic clock-based tests for past-event cases, field and tier boundary tests, fake-401 coverage, visual-rule assertions, safe optional seed-password handling, and updated the README, API examples, architecture, security checklist, and AI log.
+
+**What I verified:** `npm test`: 132 passing, 0 failing. `git diff --check` was clean. The CSP and package dependencies were unchanged.
+
+## Desktop layout pass (6 December 2026)
+
+**Tool:** Cursor Grok 4.7
+
+**What I asked for:** Finish the interrupted pre-submission fixes, then make the site responsive on a desktop view.
+
+**What it produced:** The audit fixes were already on the branch and the suite was already green. This pass added desktop breakpoints so a wide screen, a 1280px laptop, and a narrower window each get a layout that fits: four, three, then two event columns, a search bar whose columns can shrink, a nav name that ellipsizes, and ticket and tier forms that stack before they collide.
+
+**What it got wrong:** The first draft hid the header note on every 1280px screen even though the logged-in nav still fit beside it.
+
+**What I changed:** Kept the header note on laptop desktops, left the three-column event grid at 1280px, and stacked the ticket rail and tier form only from 980px down.
+
+**What I verified:** `npm test`: 132 passing, 0 failing. Browser checks showed no horizontal overflow at 1920, 1440, 1280, and 1024, with four, four, three, and two event columns. The event page stays two columns at 1440, and a rejected session on the organizer page shows the existing login section.
+
+## Wrap, contrast, and cancel-edit follow-up (7 December 2026)
+
+**Tool:** Cursor Grok 4.7
+
+**What I asked for:** Wrap long unbroken city and venue text, darken gold used as text on cream and white, add a way to leave event edit mode, and make the documented test count match the suite.
+
+**What it produced:** `overflow-wrap: anywhere` on the event venue, hero meta, and organizer card heading, a `#7A5A00` text gold for light backgrounds, a Cancel edit button that restores the create form, and README plus AI-log counts set to 132.
+
+**What it got wrong:** Putting `overflow-wrap` on the organizer title was not enough. The heading sits in a flex row, so a 75-character city still widened the page until that text column was allowed to shrink.
+
+**What I changed:** Gave the organizer heading text `min-width: 0`, kept bright gold on the hero, footer, brand mark, and checkout countdown, and used the darker gold for light-background accents and the ticket hold countdown.
+
+**What I verified:** `npm test`: 132 passing, 0 failing. In the browser, a 75-character unbroken city and venue produced no horizontal scroll at 390px and 1440px on the event page and the organizer page. Cancel edit restored the create form.

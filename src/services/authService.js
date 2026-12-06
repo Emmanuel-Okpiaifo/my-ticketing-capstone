@@ -18,6 +18,9 @@ function validateUserInput(input) {
   if (typeof input.name !== 'string' || input.name.trim() === '') {
     throw new DomainError('Name is required.', 'VALIDATION');
   }
+  if (input.name.trim().length > 80) {
+    throw new DomainError('Name must be no more than 80 characters.', 'VALIDATION');
+  }
   if (typeof input.email !== 'string' || !EMAIL_PATTERN.test(input.email.trim())) {
     throw new DomainError('A valid email address is required.', 'VALIDATION');
   }

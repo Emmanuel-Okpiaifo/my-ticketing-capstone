@@ -3,6 +3,7 @@ import test from 'node:test';
 import { request as httpRequest } from 'node:http';
 import { createHttpServer } from '../src/http/app.js';
 import { createMemoryRepository } from '../src/repositories/memory.js';
+import { createFakeClock } from '../src/lib/clock.js';
 import { addUser, bearer, TEST_AUTH_SECRET } from './helpers/auth.js';
 
 function request(server, { method = 'GET', path = '/', body, headers = {} } = {}) {
@@ -54,7 +55,9 @@ function parse(response) {
 
 test('Build 4 API supports event publishing, search, booking, payment retry, and cancellation', async (t) => {
   const charges = [];
+  const clock = createFakeClock('2027-12-04T00:00:00.000Z');
   const server = await startServer(t, {
+    clock,
     paymentGateway: {
       async charge(payment) {
         charges.push(payment);
@@ -76,13 +79,13 @@ test('Build 4 API supports event publishing, search, booking, payment retry, and
       city: 'Lagos',
       venue: 'Landmark Centre',
       description: 'Lightning talks, live demos, and time to connect with local builders.',
-      startsAt: '2026-12-05T17:00:00Z',
+      startsAt: '2027-12-05T17:00:00Z',
     }),
   });
   assert.equal(created.statusCode, 201);
   const event = parse(created);
   assert.equal(event.title, 'Lagos Tech Meetup');
-  assert.equal(event.startsAt, '2026-12-05T17:00:00Z');
+  assert.equal(event.startsAt, '2027-12-05T17:00:00Z');
   assert.equal(event.description, 'Lightning talks, live demos, and time to connect with local builders.');
 
   const tierResponse = await request(server, {
@@ -163,15 +166,17 @@ test('Build 4 API supports event publishing, search, booking, payment retry, and
   assert.equal(parse(repeatedPayment).error.code, 'INVALID_TRANSITION');
   assert.equal(charges.length, 2);
 
+  clock.set('2027-12-05T17:00:00.001Z');
   const paidCancellation = await request(server, {
     method: 'POST',
     path: `/api/bookings/${booking.reference}/cancel`,
     headers: { authorization: bearer('attendee-1', 'attendee') },
   });
-  // The fixture event starts on 2026-12-05, which is already in the past.
+  // Cancellation is refused once the test clock reaches the event start.
   assert.equal(paidCancellation.statusCode, 409);
   assert.equal(parse(paidCancellation).error.code, 'EVENT_STARTED');
 
+  clock.set('2027-12-04T00:00:00.000Z');
   const cancelBookingResponse = await request(server, {
     method: 'POST',
     path: '/api/bookings',
@@ -204,7 +209,7 @@ test('API returns consistent errors for missing identity, invalid JSON, and inva
       title: 'Meetup',
       city: 'Lagos',
       venue: 'Hall',
-      startsAt: '2026-12-05',
+      startsAt: '2027-12-05',
     }),
   });
   assert.equal(unauthenticated.statusCode, 401);
@@ -241,7 +246,7 @@ test('API refuses publishing an event without a tier and reports unknown routes 
       title: 'No tickets',
       city: 'Lagos',
       venue: 'Hall',
-      startsAt: '2026-12-05',
+      startsAt: '2027-12-05',
     }),
   });
   const event = parse(created);
@@ -288,7 +293,7 @@ test('concurrent payments charge a booking only once', async (t) => {
       title: 'Concurrency test',
       city: 'Lagos',
       venue: 'Hall',
-      startsAt: '2026-12-05',
+      startsAt: '2027-12-05',
     }),
   });
   const event = parse(eventResponse);
@@ -346,7 +351,7 @@ test('event organizer can unpublish an event but other users cannot', async (t) 
       title: 'Unpublish test',
       city: 'Lagos',
       venue: 'Hall',
-      startsAt: '2026-12-05',
+      startsAt: '2027-12-05',
     }),
   });
   const event = parse(eventResponse);

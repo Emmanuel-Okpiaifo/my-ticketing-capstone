@@ -160,6 +160,22 @@ export function createSQLiteRepository(database) {
       return event;
     },
 
+    async updateEvent(event) {
+      const result = database.prepare(`
+        UPDATE events
+        SET title = ?, city = ?, venue = ?, description = ?, starts_at = ?
+        WHERE id = ?
+      `).run(
+        event.title,
+        event.city,
+        event.venue,
+        event.description,
+        event.date,
+        event.id,
+      );
+      return result.changes === 1;
+    },
+
     async getEvent(eventId) {
       return loadEvent(database, findEvent.get(eventId));
     },

@@ -22,5 +22,4 @@
 - Anyone can sign up as staff or organizer.
 - Logout only deletes the token in the browser.
 - Rate limits are in memory, per socket IP, and reset on restart. Anonymous requests from one IP count too, so one noisy client can block scanning from that IP.
-- Staff are not assigned to events.
 - Payments are mock payments only.

@@ -1,5 +1,41 @@
 # Event Ticketing and Booking: Course Capstone
 
+## Run this project
+
+Use Node.js 22.13 or newer. No package installation is needed.
+
+```bash
+cp .env.example .env
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
+
+Run the Node command twice and put the two different values in `AUTH_SECRET`
+and `TICKET_SECRET` in `.env`. Optionally set `SEED_PASSWORD` before seeding
+to choose the password for the demo accounts.
+
+```bash
+npm run seed
+npm start
+```
+
+The site and API are available at `http://localhost:3000`. In a second
+terminal, run the tests:
+
+```bash
+npm test
+```
+
+The seed accounts are `organizer@example.test`, `attendee@example.test`, and
+`staff@example.test`. If `SEED_PASSWORD` was not set, the seed script prints a
+generated password once. For a fresh seed, set `SEED_PASSWORD` before running
+`npm run seed`; if you have already seeded the database and lost that
+password, delete `data/ticketing.db` to reset the database, then seed again.
+Deleting the database removes all local accounts and event data.
+
+GatherPay is a simulated gateway and never charges real money. Use
+`4242 4242 4242 4242` for an approved test payment or
+`4000 0000 0000 0002` for a declined test payment.
+
 **Organizers publish events. Attendees buy tickets. Staff check people in with QR codes.**
 
 You will build a full-stack ticketing platform over nine weekly Build sessions, using an AI coding tool as your partner. The app looks simple on the surface. It hides three hard problems, and solving them well is what this project is about.
@@ -176,22 +212,7 @@ The oversell demo sends 50 simultaneous booking attempts for one seat. The condi
 
 The server's database lives in `data/ticketing.db` (set `DATABASE_PATH` to use another file). Database files are ignored by Git. The schema, with its PRIMARY KEY, FOREIGN KEY, UNIQUE and CHECK constraints, is in `src/db/schema.sql`.
 
-## Builds 6–8: run the app
-
-Use Node 22.13 or newer. No package installation is needed.
-
-```bash
-npm test
-npm run seed       # adds sample events and demo users to data/ticketing.db
-npm start          # serves the website and API at http://localhost:3000
-```
-
-The seed command skips an existing database that already contains events. When
-it creates the demo users, it prints a generated password once; the default
-emails are `organizer@example.test`, `attendee@example.test`, and
-`staff@example.test`. Alternatively, sign up in the app and choose attendee,
-organizer, or staff. The chosen role controls which pages are shown; the API
-still checks permissions on every request.
+## Builds 6–9: run the whole app
 
 The server expires unpaid booking holds and waitlist offers in its background
 maintenance job. These environment variables are optional; the values shown
@@ -203,25 +224,12 @@ are the defaults:
 | `OFFER_MINUTES` | `15` | How long a waitlist offer holds seats |
 | `MAINTENANCE_INTERVAL_MS` | `30000` | Time between maintenance runs, in milliseconds |
 
-Put overrides in `.env` or set them in the shell before `npm start`.
+Put overrides in `.env` or set them in the shell before `npm start`. The seed
+command skips seed events already in the database; it does not reset existing
+accounts or event data.
 
-## Builds 6 to 9: run the whole app
-
-```bash
-cp .env.example .env
-# Run this twice; paste one generated value into each secret in .env.
-node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
-# Only remove the database if it is from Build 5 or earlier.
-rm -f data/ticketing.db
-npm run seed
-npm start
-# Stop the server before running the test suite.
-npm test
-```
-
-- Build 6 adds signup, login, and server-side roles; the seed creates
-  `staff@example.test` and prints the shared demo password once.
-- Build 7 expires unpaid booking holds and waitlist offers through maintenance.
+- Build 6 adds the browser frontend for event discovery and checkout.
+- Build 7 adds signup, login, roles, and the connected API frontend.
 - Build 8 adds refunds, waitlists, and time-limited ticket offers.
 - Build 9 adds signed ticket QR codes and staff check-in at `/checkin.html`;
   see the [security checklist](docs/security-checklist.md).
@@ -232,4 +240,4 @@ The workflow in `.github/workflows/ci.yml` runs `npm test` on Node 22 for every 
 
 GitHub Actions runs on this repository currently show as failed because the job never starts: GitHub reports "The job was not started because your account is locked due to a billing issue." This is an account billing lock, not a test failure.
 
-The suite passes locally: `npm test` reports 101 tests, 101 passing, 0 failing (checked on 6 December 2026 on `main` after Build 9 was merged).
+The suite passes locally: `npm test` reports 132 tests, with no failures.

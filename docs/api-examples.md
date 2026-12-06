@@ -47,7 +47,7 @@ curl -i http://localhost:3000/api/auth/me \
 curl -i -X POST http://localhost:3000/api/events \
   -H "Authorization: Bearer $TOKEN" \
   -H 'content-type: application/json' \
-  -d '{"title":"Lagos Tech Meetup","city":"Lagos","venue":"Landmark Centre","startsAt":"2027-03-20T17:00:00Z"}'
+  -d '{"title":"Lagos Tech Meetup","city":"Lagos","venue":"Landmark Centre","description":"Lightning talks, live demos, and time to connect with local builders.","startsAt":"2027-03-20T17:00:00Z"}'
 ```
 
 Set `EVENT_ID` to the returned event id:
@@ -75,6 +75,16 @@ curl -i -X POST "http://localhost:3000/api/events/$EVENT_ID/publish" \
 ```bash
 curl -i -X POST "http://localhost:3000/api/events/$EVENT_ID/unpublish" \
   -H "Authorization: Bearer $TOKEN"
+```
+
+Update an event you own. Only supplied fields change; the allowed fields are
+`title`, `city`, `venue`, `description`, and `startsAt`:
+
+```bash
+curl -i -X PATCH "http://localhost:3000/api/events/$EVENT_ID" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' \
+  -d '{"title":"Lagos Tech Meetup: Spring Edition","description":"Lightning talks, live demos, and time to connect with local builders."}'
 ```
 
 List your events, including drafts:
@@ -281,6 +291,43 @@ Check server health:
 ```bash
 curl -i http://localhost:3000/health \
   -H "Authorization: Bearer $TOKEN"
+```
+
+## Assign event staff and check in
+
+Organizers can list, assign, and remove staff for events they own:
+
+```bash
+curl -i "http://localhost:3000/api/events/$EVENT_ID/staff" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+```bash
+curl -i -X POST "http://localhost:3000/api/events/$EVENT_ID/staff" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' \
+  -d '{"email":"staff@example.test"}'
+```
+
+```bash
+curl -i -X DELETE "http://localhost:3000/api/events/$EVENT_ID/staff/staff%40example.test" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+Staff can list their assigned events. Set `TOKEN` to a staff account token:
+
+```bash
+curl -i http://localhost:3000/api/my/assigned-events \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+Check in a ticket with its signed ticket code and event id:
+
+```bash
+curl -i -X POST http://localhost:3000/api/checkin \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' \
+  -d '{"eventId":"paste-event-id-here","code":"paste-ticket-code-here"}'
 ```
 
 API errors use the shape `{"error":{"code":"...","message":"..."}}`.
