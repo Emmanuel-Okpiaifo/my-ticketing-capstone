@@ -135,7 +135,7 @@ export async function createBooking({ tierId, quantity } = {}) {
     throw apiError(
       tier.remaining === 0
         ? `The "${tier.name}" tier is sold out.`
-        : `Only ${tier.remaining} ticket(s) remain in the "${tier.name}" tier.`,
+        : `Only ${tier.remaining} ${tier.remaining === 1 ? 'ticket remains' : 'tickets remain'} in the "${tier.name}" tier.`,
       'SOLD_OUT',
       409,
     );

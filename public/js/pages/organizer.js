@@ -1,8 +1,11 @@
 import {
+  assignStaffToEvent,
   addTier,
   createEvent,
+  listEventStaff,
   listMyEvents,
   publishEvent,
+  unassignStaffFromEvent,
   unpublishEvent,
 } from '../api.js';
 import { renderNav } from '../nav.js';
@@ -12,6 +15,7 @@ import { el, formatDate, formatMoney } from '../ui.js';
 const loading = document.querySelector('#organizer-loading');
 const errorMessage = document.querySelector('#organizer-error');
 const loginPrompt = document.querySelector('#organizer-login');
+const forbiddenPrompt = document.querySelector('#organizer-forbidden');
 const content = document.querySelector('#organizer-content');
 const eventList = document.querySelector('#my-event-list');
 const createForm = document.querySelector('#create-event-form');
@@ -95,7 +99,65 @@ function addTierForm(event) {
   return form;
 }
 
-function eventCard(event) {
+function staffSection(event, staffMembers) {
+  const emailId = `staff-email-${event.id}`;
+  const emailInput = el('input', { id: emailId, name: 'email', type: 'email', required: true });
+  const staffList = staffMembers.length
+    ? el('ul', { className: 'organizer-staff-list' }, staffMembers.map((staff) =>
+        el('li', { className: 'organizer-staff-member' }, [
+          el('span', {}, `${staff.name} · ${staff.email}`),
+          el('button', {
+            className: 'button button-secondary',
+            type: 'button',
+            on: {
+              click: async () => {
+                errorMessage.hidden = true;
+                try {
+                  await unassignStaffFromEvent(event.id, staff.email);
+                  await loadMyEvents();
+                } catch (error) {
+                  showError(error.message || 'The staff assignment could not be removed.');
+                }
+              },
+            },
+          }, 'Remove'),
+        ])
+      ))
+    : el('p', { className: 'empty-tier-note' }, 'No staff assigned yet.');
+
+  const form = el('form', {
+    className: 'organizer-staff-form',
+    on: {
+      submit: async (submitEvent) => {
+        submitEvent.preventDefault();
+        errorMessage.hidden = true;
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        try {
+          await assignStaffToEvent(event.id, emailInput.value.trim());
+          await loadMyEvents();
+        } catch (error) {
+          showError(error.message || 'The staff member could not be assigned.');
+        } finally {
+          button.disabled = false;
+        }
+      },
+    },
+  }, [
+    el('div', { className: 'filter-field' }, [
+      el('label', { for: emailId }, 'Staff account email'),
+      emailInput,
+    ]),
+    el('button', { className: 'button button-secondary', type: 'submit' }, 'Assign staff'),
+  ]);
+  return el('section', { className: 'organizer-staff' }, [
+    el('h4', {}, 'Staff'),
+    staffList,
+    form,
+  ]);
+}
+
+function eventCard(event, staffMembers) {
   const tiers = event.tiers.length
     ? el('ul', { className: 'organizer-tier-list' }, event.tiers.map((tier) =>
         el('li', { className: 'organizer-tier' }, [
@@ -144,6 +206,7 @@ function eventCard(event) {
       tiers,
       addTierForm(event),
     ]),
+    staffSection(event, staffMembers),
   ]);
 }
 
@@ -159,7 +222,10 @@ async function loadMyEvents() {
         el('p', {}, 'Create an event above, then add ticket tiers and publish it.'),
       ]));
     } else {
-      eventList.replaceChildren(...events.map(eventCard));
+      const staffLists = await Promise.all(events.map((event) => listEventStaff(event.id)));
+      eventList.replaceChildren(...events.map((event, index) =>
+        eventCard(event, staffLists[index].staff)
+      ));
     }
     content.hidden = false;
   } catch (error) {
@@ -199,9 +265,13 @@ createForm.addEventListener('submit', async (event) => {
   }
 });
 
-if (getSession()?.user.role !== 'organizer') {
+const session = getSession();
+if (!session) {
   loading.hidden = true;
   loginPrompt.hidden = false;
+} else if (session.user.role !== 'organizer') {
+  loading.hidden = true;
+  forbiddenPrompt.hidden = false;
 } else {
   content.hidden = false;
   loadMyEvents();

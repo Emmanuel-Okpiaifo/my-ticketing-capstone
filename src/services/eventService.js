@@ -28,9 +28,15 @@ function requireOwner(event, userId) {
   }
 }
 
-function summaryForApi(summary) {
+function summaryForApi(summary, { includeSales = false } = {}) {
   const { date, ...event } = summary;
-  return { ...event, startsAt: date };
+  return {
+    ...event,
+    tiers: includeSales
+      ? event.tiers
+      : event.tiers.map(({ sold, capacity, ...tier }) => tier),
+    startsAt: date,
+  };
 }
 
 export function createEventService(repository) {
@@ -125,7 +131,7 @@ export function createEventService(repository) {
         criteria.onlyAvailable = onlyAvailable === 'true';
       }
       const sortBy = query.get('sort') ?? 'date';
-      return searchEvents(summaries, criteria, sortBy).map(summaryForApi);
+      return searchEvents(summaries, criteria, sortBy).map((summary) => summaryForApi(summary));
     },
 
     async get(eventId, userId) {
@@ -136,7 +142,7 @@ export function createEventService(repository) {
       const domainStore = createStore();
       domainStore.events.set(event.id, event);
       const summary = listEventSummaries(domainStore, { publishedOnly: false })[0];
-      return summaryForApi(summary);
+      return summaryForApi(summary, { includeSales: event.organizerId === userId });
     },
 
     async listForOrganizer(organizerId) {
@@ -147,7 +153,72 @@ export function createEventService(repository) {
           domainStore.events.set(event.id, event);
         }
       }
-      return listEventSummaries(domainStore, { publishedOnly: false }).map(summaryForApi);
+      return listEventSummaries(domainStore, { publishedOnly: false })
+        .map((summary) => summaryForApi(summary, { includeSales: true }));
+    },
+
+    async listForStaff(staffUserId) {
+      if (typeof repository.listEventsForStaff !== 'function') {
+        throw new TypeError('The event repository cannot list staff assignments.');
+      }
+      const domainStore = createStore();
+      for (const event of await repository.listEventsForStaff(staffUserId)) {
+        domainStore.events.set(event.id, event);
+      }
+      return listEventSummaries(domainStore, { publishedOnly: false })
+        .map((summary) => summaryForApi(summary));
+    },
+
+    async listStaff(eventId, organizerId) {
+      const event = await repository.getEvent(eventId);
+      if (!event) {
+        throw new DomainError(`Event "${eventId}" was not found.`, 'NOT_FOUND');
+      }
+      requireOwner(event, organizerId);
+      if (typeof repository.listStaffForEvent !== 'function') {
+        throw new TypeError('The event repository cannot list staff assignments.');
+      }
+      return repository.listStaffForEvent(eventId);
+    },
+
+    async assignStaff(eventId, email, organizerId) {
+      const event = await repository.getEvent(eventId);
+      if (!event) {
+        throw new DomainError(`Event "${eventId}" was not found.`, 'NOT_FOUND');
+      }
+      requireOwner(event, organizerId);
+      if (typeof email !== 'string' || email.trim() === '') {
+        throw new DomainError('A staff email is required.', 'VALIDATION');
+      }
+      const staff = await repository.findUserByEmail(email.trim().toLowerCase());
+      if (!staff || staff.role !== 'staff') {
+        throw new DomainError('An existing staff account with that email was not found.', 'NOT_FOUND');
+      }
+      if (typeof repository.assignStaffToEvent !== 'function') {
+        throw new TypeError('The event repository cannot assign staff.');
+      }
+      await repository.assignStaffToEvent(eventId, staff.id);
+      return { id: staff.id, name: staff.name, email: staff.email };
+    },
+
+    async unassignStaff(eventId, email, organizerId) {
+      const event = await repository.getEvent(eventId);
+      if (!event) {
+        throw new DomainError(`Event "${eventId}" was not found.`, 'NOT_FOUND');
+      }
+      requireOwner(event, organizerId);
+      if (typeof email !== 'string' || email.trim() === '') {
+        throw new DomainError('A staff email is required.', 'VALIDATION');
+      }
+      const staff = await repository.findUserByEmail(email.trim().toLowerCase());
+      if (!staff || staff.role !== 'staff') {
+        throw new DomainError('An existing staff account with that email was not found.', 'NOT_FOUND');
+      }
+      if (typeof repository.unassignStaffFromEvent !== 'function') {
+        throw new TypeError('The event repository cannot unassign staff.');
+      }
+      const removed = await repository.unassignStaffFromEvent(eventId, staff.id);
+      return { id: staff.id, email: staff.email, removed };
     },
   };
 }

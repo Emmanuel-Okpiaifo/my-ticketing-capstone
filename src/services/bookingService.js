@@ -186,7 +186,7 @@ export function createBookingService(
         }
         const message = currentTier.remaining === 0
           ? `The "${currentTier.name}" tier is sold out.`
-          : `Only ${currentTier.remaining} ticket(s) remain in the "${currentTier.name}" tier.`;
+          : `Only ${currentTier.remaining} ${currentTier.remaining === 1 ? 'ticket remains' : 'tickets remain'} in the "${currentTier.name}" tier.`;
         throw new DomainError(message, 'SOLD_OUT');
       }
 

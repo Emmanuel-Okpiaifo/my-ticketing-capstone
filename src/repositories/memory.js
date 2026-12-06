@@ -70,6 +70,7 @@ export function createMemoryRepository() {
   const bookingsByReference = new Map();
   const waitlistEntries = new Map();
   const usersById = new Map();
+  const staffByEvent = new Map();
 
   return {
     async insertUser(user) {
@@ -106,6 +107,51 @@ export function createMemoryRepository() {
 
     async listEvents() {
       return [...events.values()].map((event) => copyEvent(event));
+    },
+
+    async assignStaffToEvent(eventId, staffUserId) {
+      if (!events.has(eventId) || !usersById.has(staffUserId)) {
+        throw new Error('FOREIGN KEY constraint failed');
+      }
+      const staffIds = staffByEvent.get(eventId) ?? new Set();
+      const added = !staffIds.has(staffUserId);
+      staffIds.add(staffUserId);
+      staffByEvent.set(eventId, staffIds);
+      return added;
+    },
+
+    async unassignStaffFromEvent(eventId, staffUserId) {
+      const staffIds = staffByEvent.get(eventId);
+      if (!staffIds?.delete(staffUserId)) {
+        return false;
+      }
+      if (staffIds.size === 0) {
+        staffByEvent.delete(eventId);
+      }
+      return true;
+    },
+
+    async isStaffAssignedToEvent(eventId, staffUserId) {
+      return staffByEvent.get(eventId)?.has(staffUserId) ?? false;
+    },
+
+    async listStaffForEvent(eventId) {
+      return [...(staffByEvent.get(eventId) ?? [])]
+        .map((userId) => usersById.get(userId))
+        .filter((user) => user?.role === 'staff')
+        .map(({ id, name, email }) => ({ id, name, email }));
+    },
+
+    async listEventsForStaff(staffUserId) {
+      const assigned = [];
+      for (const [eventId, staffIds] of staffByEvent) {
+        if (staffIds.has(staffUserId) && events.has(eventId)) {
+          assigned.push(copyEvent(events.get(eventId)));
+        }
+      }
+      return assigned.sort((left, right) =>
+        left.date.localeCompare(right.date) || left.id.localeCompare(right.id)
+      );
     },
 
     async saveTier(eventId, tier) {

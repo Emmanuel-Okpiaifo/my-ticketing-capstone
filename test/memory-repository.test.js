@@ -64,6 +64,38 @@ test('memory repository returns copies and never overwrites stored seat counts',
   ), false);
 });
 
+test('memory repository manages event staff assignments and lists assigned events', async () => {
+  const repository = createMemoryRepository();
+  await repository.insertUser({
+    id: 'staff-1',
+    name: 'Door Staff',
+    email: 'staff@example.test',
+    role: 'staff',
+  });
+  const store = createStore();
+  const event = createEvent(store, {
+    title: 'Staff event',
+    city: 'Lagos',
+    venue: 'Hall',
+    date: '2027-01-10',
+  });
+  await repository.saveEvent(event);
+
+  assert.equal(await repository.isStaffAssignedToEvent(event.id, 'staff-1'), false);
+  assert.equal(await repository.assignStaffToEvent(event.id, 'staff-1'), true);
+  assert.equal(await repository.assignStaffToEvent(event.id, 'staff-1'), false);
+  assert.equal(await repository.isStaffAssignedToEvent(event.id, 'staff-1'), true);
+  assert.deepEqual(await repository.listStaffForEvent(event.id), [{
+    id: 'staff-1',
+    name: 'Door Staff',
+    email: 'staff@example.test',
+  }]);
+  assert.deepEqual((await repository.listEventsForStaff('staff-1')).map(({ id }) => id), [event.id]);
+  assert.equal(await repository.unassignStaffFromEvent(event.id, 'staff-1'), true);
+  assert.equal(await repository.unassignStaffFromEvent(event.id, 'staff-1'), false);
+  assert.deepEqual(await repository.listEventsForStaff('staff-1'), []);
+});
+
 test('memory repository enforces active waitlist uniqueness and preserves queue order', async () => {
   const repository = createMemoryRepository();
   const later = {

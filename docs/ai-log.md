@@ -146,3 +146,15 @@
 **Demo story ("the AI got this wrong"):** In Build 9 I told Copilot to build only the backend and stop. It also built half a frontend, with a check-in page where staff had to type a raw event ID and no clear Admit or Do not admit. I caught it by reviewing the branch against the spec before running the next prompt, and gave it a narrow prompt that fixed only those gaps instead of letting it rebuild everything.
 
 **What I learned:** A signature proves a code came from us. Only the database can say whether it has been used, and only one atomic UPDATE makes "exactly one admitted" true. Secrets live in .env, never in Git, CI catches breakage before a merge, and "STOP" in a prompt isn't a guarantee, so review before the next step.
+
+## Browser-test bug fixes (6 December 2026)
+
+**Tool:** GitHub Copilot (VS Code, agent mode)
+
+**What I asked for:** Fix 12 issues from a manual browser test: make sign-up roles safe with organizer ownership checks; assign staff to events through an event_staff table; show a permission message to logged-in users with the wrong role; report when no check-in event is selected; label the selector "Event"; hide Join waitlist from ticket holders; show accepted-and-paid entries as "Booked"; pluralize seat and ticket counts; show "Admits N people"; replace confirm() with an accessible cancellation dialog; link successful payments to "View my tickets"; and fix the favicon 404.
+
+**What it produced:** Event/staff assignment storage and repository methods, organizer assignment routes and controls, assignment-aware check-in authorization and event lists, the requested browser-page updates, and tests for ownership, check-in permissions, seeding, and CSP-safe markup.
+
+**What I decided:** I changed the sign-up plan from attendee-only to keeping all three roles. Organizer access is limited to events they own, and staff access depends on an organizer assigning them to an event.
+
+**What I verified:** `npm test`: 105 passing, 0 failing. `git diff --check` was clean. In the browser, an unassigned staff signup showed the assignment message; an organizer created an event and assigned staff; and the check-in page displayed the organizer's event.

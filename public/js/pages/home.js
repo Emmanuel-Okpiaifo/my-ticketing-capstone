@@ -36,7 +36,10 @@ function eventCard(event, index) {
       el('div', { className: 'card-date-row' }, [
         el('span', { className: 'card-date' }, formatDate(event.startsAt)),
         firstTier
-          ? el('span', { className: 'availability-dot', 'aria-label': `${event.availableSeats} seats available` })
+          ? el('span', {
+              className: 'availability-dot',
+              'aria-label': `${event.availableSeats} ${event.availableSeats === 1 ? 'seat' : 'seats'} available`,
+            })
           : el('span', { className: 'sold-out-chip' }, 'Sold out'),
       ]),
       el('h3', { className: 'event-card-title' }, [

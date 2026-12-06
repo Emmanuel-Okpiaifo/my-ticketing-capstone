@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#111312">
     <meta name="description" content="Create and manage your Gather events.">
     <title>My events — Gather</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/css/styles.css">
     <script type="module" src="/js/pages/organizer.js"></script>
   </head>
@@ -22,6 +23,10 @@
         <h1 id="organizer-login-title" class="page-title">Make something happen.</h1>
         <p>Log in with an organizer account to create and manage events.</p>
         <a class="button button-primary" href="/login.html?next=%2Forganizer.html">Log in</a>
+      </section>
+      <section id="organizer-forbidden" class="form-panel role-prompt" hidden>
+        <h1 class="page-title">You do not have permission to view this page.</h1>
+        <a class="button button-primary" href="/">Go home</a>
       </section>
       <div id="organizer-content" hidden>
         <section class="organizer-intro" aria-labelledby="organizer-title">
