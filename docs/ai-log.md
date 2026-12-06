@@ -191,7 +191,7 @@
 
 **What I changed:** Added exact seed-title mappings while preserving keyword fallback for organizer-created events, then added alt text, credits, and regression tests for those cases.
 
-**What I verified:** `npm test`: 114 passing, 0 failing. `git diff --check` and JavaScript syntax checks passed.
+**What I verified:** `npm test`: 132 passing, 0 failing. `git diff --check` and JavaScript syntax checks passed.
 
 ## Checkout and photo-credit fixes (6 December 2026)
 
@@ -205,7 +205,7 @@
 
 **What I changed:** Replaced the hold copy after payment, cleared the toast, kept empty saved cards hidden, and opened and scrolled the credits disclosure on load or hash changes.
 
-**What I verified:** `npm test`: 114 passing, 0 failing. JavaScript syntax checks and `git diff --check` passed.
+**What I verified:** `npm test`: 132 passing, 0 failing. JavaScript syntax checks and `git diff --check` passed.
 
 ## Afro-Modern polish pass (6 December 2026)
 
@@ -233,7 +233,7 @@
 
 **What I changed:** Constrained the card layout, fixed the ticket action sizing, populated event descriptions, and completed the 11-event seed and image-credit set.
 
-**What I verified:** The event-image and saved-demo-card regression tests passed as part of the 114-test suite; earlier browser checks also confirmed responsive layouts and image fallbacks.
+**What I verified:** The event-image and saved-demo-card regression tests passed as part of the 132-test suite; earlier browser checks also confirmed responsive layouts and image fallbacks.
 
 ## Pre-submission audit fixes (6 December 2026)
 
@@ -247,7 +247,7 @@
 
 **What I changed:** Added owner and role checks, deterministic clock-based tests for past-event cases, field and tier boundary tests, fake-401 coverage, visual-rule assertions, safe optional seed-password handling, and updated the README, API examples, architecture, security checklist, and AI log.
 
-**What I verified:** `npm test`: 129 passing, 0 failing. `git diff --check` was clean. The CSP and package dependencies were unchanged.
+**What I verified:** `npm test`: 132 passing, 0 failing. `git diff --check` was clean. The CSP and package dependencies were unchanged.
 
 ## Desktop layout pass (6 December 2026)
 
@@ -261,4 +261,18 @@
 
 **What I changed:** Kept the header note on laptop desktops, left the three-column event grid at 1280px, and stacked the ticket rail and tier form only from 980px down.
 
-**What I verified:** `npm test`: 130 passing, 0 failing. Browser checks showed no horizontal overflow at 1920, 1440, 1280, and 1024, with four, four, three, and two event columns. The event page stays two columns at 1440, and a rejected session on the organizer page shows the existing login section.
+**What I verified:** `npm test`: 132 passing, 0 failing. Browser checks showed no horizontal overflow at 1920, 1440, 1280, and 1024, with four, four, three, and two event columns. The event page stays two columns at 1440, and a rejected session on the organizer page shows the existing login section.
+
+## Wrap, contrast, and cancel-edit follow-up (7 December 2026)
+
+**Tool:** Cursor Grok 4.7
+
+**What I asked for:** Wrap long unbroken city and venue text, darken gold used as text on cream and white, add a way to leave event edit mode, and make the documented test count match the suite.
+
+**What it produced:** `overflow-wrap: anywhere` on the event venue, hero meta, and organizer card heading, a `#7A5A00` text gold for light backgrounds, a Cancel edit button that restores the create form, and README plus AI-log counts set to 132.
+
+**What it got wrong:** Putting `overflow-wrap` on the organizer title was not enough. The heading sits in a flex row, so a 75-character city still widened the page until that text column was allowed to shrink.
+
+**What I changed:** Gave the organizer heading text `min-width: 0`, kept bright gold on the hero, footer, brand mark, and checkout countdown, and used the darker gold for light-background accents and the ticket hold countdown.
+
+**What I verified:** `npm test`: 132 passing, 0 failing. In the browser, a 75-character unbroken city and venue produced no horizontal scroll at 390px and 1440px on the event page and the organizer page. Cancel edit restored the create form.

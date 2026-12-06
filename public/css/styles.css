@@ -2,6 +2,7 @@
   color-scheme: light;
   --green: #0B3D2E;
   --gold: #F2B632;
+  --gold-text: #7A5A00;
   --terracotta: #C4522E;
   --terracotta-text: #A8401F;
   --coral: #FF6F59;
@@ -134,8 +135,11 @@ main { min-width: 0; animation: gather-page-enter .6s cubic-bezier(.2, .75, .25,
   font-weight: 900;
 }
 
-.brand-period, .accent-text { color: var(--gold); }
-.brand-period { margin-left: -8px; }
+.brand-period { margin-left: -8px; color: var(--gold); }
+.accent-text { color: var(--gold-text); }
+.hero .accent-text,
+.site-footer .accent-text,
+.checkout-intro .accent-text { color: var(--gold); }
 .site-nav { min-width: 0; display: flex; flex: 1 1 auto; align-items: center; justify-content: flex-end; gap: 12px; }
 .nav-items { min-width: 0; display: flex; align-items: center; gap: 8px; }
 
@@ -522,9 +526,9 @@ h1, h2, h3, p { margin-top: 0; }
 .event-art { min-height: 390px; overflow: hidden; border-radius: 22px; background: #DCE7DB; box-shadow: var(--shadow); }
 .event-art img { width: 100%; height: 100%; min-height: 390px; display: block; object-fit: cover; }
 .event-hero-copy { min-width: 0; padding: 25px 0; }
-.event-hero-copy .eyebrow { line-height: 1.6; }
+.event-hero-copy .eyebrow { line-height: 1.6; overflow-wrap: anywhere; }
 .event-title { margin: 0 0 13px; color: var(--green); font-size: clamp(36px, 5vw, 60px); font-weight: 850; line-height: 1.03; letter-spacing: -.06em; overflow-wrap: anywhere; }
-.event-venue { margin: 0 0 12px; color: var(--terracotta-text); font-size: 14px; font-weight: 750; }
+.event-venue { margin: 0 0 12px; color: var(--terracotta-text); font-size: 14px; font-weight: 750; overflow-wrap: anywhere; }
 .event-description { max-width: 650px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; }
 .event-hero-bottom { padding-top: 15px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; border-top: 1px solid var(--line); }
 .availability-note, .starting-price { color: var(--muted); font-size: 11px; }
@@ -580,7 +584,8 @@ h1, h2, h3, p { margin-top: 0; }
 .checkout-intro h2 { max-width: 370px; margin-bottom: 16px; color: var(--white); font-size: clamp(30px, 3.8vw, 42px); }
 .checkout-summary { margin-bottom: 22px; color: #D5E3D8; font-size: 13px; }
 .hold-timer { margin: 0; color: #D5E3D8; font-size: 12px; }
-.hold-timer strong, .ticket-payment-note strong, .waitlist-offer-countdown strong { color: var(--gold); font-size: 16px; letter-spacing: 1px; }
+.hold-timer strong { color: var(--gold); font-size: 16px; letter-spacing: 1px; }
+.ticket-payment-note strong, .waitlist-offer-countdown strong { color: var(--gold-text); font-size: 16px; letter-spacing: 1px; }
 .payment-form { padding: 20px; display: grid; align-content: start; gap: 14px; border: 1px solid rgb(255 255 255 / 24%); border-radius: 14px; background: var(--white); color: var(--dark); }
 .payment-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .payment-heading h3 { margin: 0; color: var(--green); font-size: 15px; font-weight: 800; }
@@ -655,6 +660,8 @@ h1, h2, h3, p { margin-top: 0; }
 .organizer-description-field { grid-column: 1 / -1; }
 .organizer-description-field textarea { min-height: 110px; resize: vertical; }
 .organizer-form > button { align-self: end; justify-self: start; }
+.organizer-form-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.organizer-event-heading > div:first-child { min-width: 0; }
 .organizer-events-section { padding-top: 2px; }
 .organizer-event-list, .booking-list { display: grid; gap: 16px; }
 .organizer-event-card, .booking-card { padding: clamp(18px, 3vw, 27px); }

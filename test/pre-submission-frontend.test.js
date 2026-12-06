@@ -25,7 +25,28 @@ test('event edit and signup forms declare the server-side length limits', () => 
 test('event descriptions and organizer card text wrap long unbroken values', () => {
   const styles = readPublic('css/styles.css');
   assert.match(styles, /\.event-description\s*\{[^}]*overflow-wrap:\s*anywhere;/s);
+  assert.match(styles, /\.event-venue\s*\{[^}]*overflow-wrap:\s*anywhere;/s);
+  assert.match(styles, /\.event-hero-copy \.eyebrow\s*\{[^}]*overflow-wrap:\s*anywhere;/s);
   assert.match(styles, /\.organizer-event-card \.panel-title,\s*\.organizer-event-card \.booking-event-meta\s*\{[^}]*overflow-wrap:\s*anywhere;/s);
+  assert.match(styles, /\.organizer-event-heading > div:first-child\s*\{[^}]*min-width:\s*0;/s);
+});
+
+test('gold accent text on light backgrounds uses the darker gold token', () => {
+  const styles = readPublic('css/styles.css');
+  assert.match(styles, /--gold-text:\s*#7A5A00/i);
+  assert.match(styles, /\.accent-text\s*\{[^}]*color:\s*var\(--gold-text\)/s);
+  assert.match(styles, /\.hero \.accent-text,\s*\.site-footer \.accent-text,\s*\.checkout-intro \.accent-text\s*\{[^}]*color:\s*var\(--gold\)/s);
+  assert.match(styles, /\.brand-period\s*\{[^}]*color:\s*var\(--gold\)/s);
+  assert.match(styles, /\.hold-timer strong\s*\{[^}]*color:\s*var\(--gold\)/s);
+  assert.match(styles, /\.ticket-payment-note strong,\s*\.waitlist-offer-countdown strong\s*\{[^}]*color:\s*var\(--gold-text\)/s);
+});
+
+test('organizer edit mode can return to the create form', () => {
+  const organizerJs = readPublic('js/pages/organizer.js');
+  assert.match(organizerJs, /'Cancel edit'/);
+  assert.match(organizerJs, /cancelEditButton\.hidden\s*=\s*false/);
+  assert.match(organizerJs, /function resetCreateForm\(\)[\s\S]*createFormTitle\.textContent\s*=\s*'Create an event'/);
+  assert.match(organizerJs, /function resetCreateForm\(\)[\s\S]*cancelEditButton\.hidden\s*=\s*true/);
 });
 
 test('text color tokens meet the requested darker contrast values', () => {

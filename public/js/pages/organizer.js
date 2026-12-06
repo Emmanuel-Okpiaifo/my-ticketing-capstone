@@ -22,6 +22,17 @@ const eventList = document.querySelector('#my-event-list');
 const createForm = document.querySelector('#create-event-form');
 const createFormTitle = document.querySelector('#create-event-title');
 const createFormSubmit = createForm.querySelector('button[type="submit"]');
+const cancelEditButton = el('button', {
+  className: 'button button-secondary',
+  type: 'button',
+  hidden: true,
+  on: {
+    click: () => resetCreateForm(),
+  },
+}, 'Cancel edit');
+const formActions = el('div', { className: 'organizer-form-actions' });
+createFormSubmit.replaceWith(formActions);
+formActions.append(createFormSubmit, cancelEditButton);
 const eventCount = document.querySelector('#organizer-stat-events');
 const publishedCount = document.querySelector('#organizer-stat-published');
 const staffCount = document.querySelector('#organizer-stat-staff');
@@ -39,6 +50,14 @@ function showExpiredSession() {
 
 if (typeof window !== 'undefined') {
   window.addEventListener('gather:session-expired', showExpiredSession);
+}
+
+function resetCreateForm() {
+  editingEventId = null;
+  createForm.reset();
+  createFormTitle.textContent = 'Create an event';
+  createFormSubmit.textContent = 'Create draft';
+  cancelEditButton.hidden = true;
 }
 
 function showError(message) {
@@ -258,6 +277,7 @@ function eventCard(event, staffMembers) {
         ).toISOString().slice(0, 16);
         createFormTitle.textContent = 'Edit event';
         createFormSubmit.textContent = 'Save changes';
+        cancelEditButton.hidden = false;
         createForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
         createForm.elements.title.focus();
       },
@@ -352,10 +372,7 @@ createForm.addEventListener('submit', async (event) => {
       await createEvent(input);
       showToast('Event created as a draft.');
     }
-    editingEventId = null;
-    createForm.reset();
-    createFormTitle.textContent = 'Create an event';
-    createFormSubmit.textContent = 'Create draft';
+    resetCreateForm();
     await loadMyEvents();
   } catch (error) {
     if (error.code === 'UNAUTHENTICATED') {
