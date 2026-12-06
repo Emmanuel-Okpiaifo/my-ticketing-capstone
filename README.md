@@ -160,7 +160,9 @@ docs/              milestones, user stories and API examples
 npm start
 ```
 
-Then follow [docs/api-examples.md](docs/api-examples.md) for `curl` examples of every call, using the `x-user-id` header.
+Then follow [docs/api-examples.md](docs/api-examples.md) for signup, login and
+`curl` examples of the API. Protected requests use a bearer token in the
+`Authorization` header.
 
 ## Build 5: SQLite and the last ticket
 

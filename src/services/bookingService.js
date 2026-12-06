@@ -137,5 +137,18 @@ export function createBookingService(repository, paymentGateway) {
       await repository.saveBooking(booking);
       return booking;
     },
+
+    async getForUser(reference, userId) {
+      const booking = await repository.getBooking(reference);
+      if (!booking) {
+        throw new DomainError(`Booking "${reference}" was not found.`, 'NOT_FOUND');
+      }
+      requireBookingOwner(booking, userId);
+      return booking;
+    },
+
+    async listForUser(userId) {
+      return repository.listBookingsForUser(userId);
+    },
   };
 }

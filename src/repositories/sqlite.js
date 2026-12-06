@@ -56,21 +56,37 @@ export function createSQLiteRepository(database) {
     throw new TypeError('An open SQLite database is required.');
   }
 
-  const ensureUser = database.prepare(
-    'INSERT OR IGNORE INTO users (id, name, email, role) VALUES (?, ?, ?, ?)',
-  );
   const findEvent = database.prepare(
     'SELECT id, organizer_id, title, city, venue, starts_at, published FROM events WHERE id = ?',
   );
 
   return {
+    async insertUser(user) {
+      database.prepare(
+        'INSERT INTO users (id, name, email, role, password_hash) VALUES (?, ?, ?, ?, ?)',
+      ).run(user.id, user.name, user.email, user.role, user.passwordHash ?? null);
+      return user;
+    },
+
+    async findUserByEmail(email) {
+      const row = database.prepare(
+        'SELECT id, name, email, role, password_hash FROM users WHERE email = ?',
+      ).get(email);
+      return row
+        ? { id: row.id, name: row.name, email: row.email, role: row.role, passwordHash: row.password_hash }
+        : null;
+    },
+
+    async findUserById(userId) {
+      const row = database.prepare(
+        'SELECT id, name, email, role, password_hash FROM users WHERE id = ?',
+      ).get(userId);
+      return row
+        ? { id: row.id, name: row.name, email: row.email, role: row.role, passwordHash: row.password_hash }
+        : null;
+    },
+
     async saveEvent(event) {
-      ensureUser.run(
-        event.organizerId,
-        event.organizerId,
-        `${event.organizerId}@local.invalid`,
-        'organizer',
-      );
       database.prepare(`
         INSERT INTO events (id, organizer_id, title, city, venue, starts_at, published)
         VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -166,12 +182,6 @@ export function createSQLiteRepository(database) {
     },
 
     async saveBooking(booking) {
-      ensureUser.run(
-        booking.userId,
-        booking.userId,
-        `${booking.userId}@local.invalid`,
-        'attendee',
-      );
       database.prepare(`
         INSERT INTO bookings (
           id, reference, user_id, event_id, tier_id, quantity, total_cents, status, payment_id
@@ -212,6 +222,31 @@ export function createSQLiteRepository(database) {
         FROM bookings
       `).all();
       return rows.map(mapBooking);
+    },
+
+    async listBookingsForUser(userId) {
+      const rows = database.prepare(`
+        SELECT b.id, b.reference, b.user_id, b.event_id, b.tier_id, b.quantity,
+          b.total_cents, b.status, b.payment_id,
+          e.title AS event_title, e.city AS event_city, e.venue AS event_venue,
+          e.starts_at AS event_starts_at, t.name AS tier_name
+        FROM bookings b
+        JOIN events e ON e.id = b.event_id
+        JOIN ticket_tiers t ON t.id = b.tier_id AND t.event_id = b.event_id
+        WHERE b.user_id = ?
+        ORDER BY b.rowid DESC
+      `).all(userId);
+      return rows.map((row) => ({
+        ...mapBooking(row),
+        event: {
+          id: row.event_id,
+          title: row.event_title,
+          city: row.event_city,
+          venue: row.event_venue,
+          startsAt: row.event_starts_at,
+        },
+        tierName: row.tier_name,
+      }));
     },
   };
 }

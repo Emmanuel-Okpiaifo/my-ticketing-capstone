@@ -6,12 +6,17 @@ import { createMockPaymentGateway } from '../src/lib/mockPaymentGateway.js';
 import { createSQLiteRepository } from '../src/repositories/sqlite.js';
 import { createBookingService } from '../src/services/bookingService.js';
 import { createEventService } from '../src/services/eventService.js';
+import { addUser } from './helpers/auth.js';
 
 test('50 simultaneous attempts to book one seat allow exactly one booking', async (t) => {
   const database = openDatabase(':memory:');
   t.after(() => closeDatabase(database));
 
   const repository = createSQLiteRepository(database);
+  await addUser(repository, 'oversell-organizer', 'organizer');
+  for (let index = 1; index <= 50; index += 1) {
+    await addUser(repository, `attendee-${index}`, 'attendee');
+  }
   const eventService = createEventService(repository);
   const bookingService = createBookingService(repository, createMockPaymentGateway());
 

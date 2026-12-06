@@ -69,3 +69,22 @@
 **What I changed:** Replaced the Build 3 placeholder homepage; added the event page, CSS, ES modules, and tests. No server source files were changed.
 
 **What I learned:** Keeping all data access behind `api.js` lets a frontend switch from mock data to the real API without changing its page scripts. A payment form can demonstrate success and decline paths without sending a card number to a server.
+
+
+## Build 7: Login, roles and a connected app
+
+**Tool:** GitHub Copilot (VS Code, agent mode), two prompts: 7A backend, 7B frontend.
+
+**What I asked for:** 7A: scrypt password hashes, expiring HS256 bearer tokens, real users instead of the x-user-id header, role and ownership guards, GET /api/events/:id and GET /api/bookings, a password_hash migration, 2027 seed data and auth tests. 7B: the website switched from mock data to the real API, with login/sign-up, My tickets and My events pages, keeping the Build 6 rules (no fetch in pages, no innerHTML, no inline scripts or styles).
+
+**What it produced:** password.js, token.js, guards.js, authService.js, session.js, nav.js, api.js (real) with the Build 6 mock kept as mockApi.js, login/tickets/organizer pages, and tests. `npm test`: 56 passing, 0 failing.
+
+**What it got wrong:**
+- Its patch edits to test/build-4.test.js failed twice because it assumed lines that weren't in my file; it had to re-read the file and fall back to a scripted find-and-replace.
+- In its own browser check, normal clicks on buttons timed out ("element not stable"), so it force-clicked and submitted forms through code. I re-tested the whole flow by hand with a real mouse: It worked.
+
+**What I checked:** Signup stores only a salted scrypt hash; wrong password and unknown email give identical 401s; edited, expired, wrong-secret and alg "none" tokens are rejected; an attendee can't create events (403); another organizer can't edit my event (403); another attendee can't read my booking (403); drafts are 404 to everyone but the owner; full organizer-to-attendee flow including a declined card then a paid one.
+
+**What I changed:** Removed x-user-id and fake users from ensureUser; .env holds AUTH_SECRET and is git-ignored; seed users get their password from SEED_PASSWORD or a random one printed once.
+
+**What I learned:** Authentication says who you are; roles and ownership decide what you may do, and the server checks both on every request. The role in localStorage only decides what the page shows.

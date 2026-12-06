@@ -2,8 +2,10 @@ import {
   createBooking,
   getEvent,
   pay,
-  paymentTokenForCardNumber,
 } from '../api.js';
+import { paymentTokenForCardNumber } from '../mockApi.js';
+import { getSession } from '../session.js';
+import { renderNav } from '../nav.js';
 import { el, eventArtClass, formatCountdown, formatDate, formatMoney } from '../ui.js';
 
 const loading = document.querySelector('#event-loading');
@@ -22,7 +24,9 @@ const bookingStatus = document.querySelector('#booking-status');
 const checkout = document.querySelector('#checkout');
 const bookingSummary = document.querySelector('#booking-summary');
 const countdown = document.querySelector('#hold-countdown');
+const holdMessage = document.querySelector('#hold-message');
 const holdEnded = document.querySelector('#hold-ended');
+const checkoutTitle = document.querySelector('#checkout-title');
 const paymentForm = document.querySelector('#payment-form');
 const paymentError = document.querySelector('#payment-error');
 const paymentSuccess = document.querySelector('#payment-success');
@@ -30,6 +34,8 @@ const payButton = document.querySelector('#pay-button');
 
 let activeBooking = null;
 let countdownTimer = null;
+
+renderNav();
 
 function message(element, value) {
   element.textContent = value;
@@ -85,9 +91,26 @@ function renderTier(tier) {
   ]);
 }
 
+function showLoginRequired() {
+  const next = `${window.location.pathname}${window.location.search}`;
+  const link = el('a', {
+    className: 'inline-link',
+    href: `/login.html?next=${encodeURIComponent(next)}`,
+  }, 'Log in to book');
+  bookingStatus.replaceChildren(
+    document.createTextNode('Log in with an attendee account to book. '),
+    link,
+  );
+  bookingStatus.hidden = false;
+}
+
 async function bookTier(tier, quantityInput, button) {
   clearMessage(bookingError);
   clearMessage(bookingStatus);
+  if (getSession()?.user.role !== 'attendee') {
+    showLoginRequired();
+    return;
+  }
   const quantity = Number(quantityInput.value);
   if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 10 || quantity > tier.remaining) {
     message(bookingError, `Choose between 1 and ${Math.min(10, tier.remaining)} tickets.`);
@@ -107,7 +130,15 @@ async function bookTier(tier, quantityInput, button) {
     paymentError.hidden = true;
     paymentForm.hidden = false;
     checkout.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    startCountdown(activeBooking.holdUntil);
+    if (activeBooking.holdUntil) {
+      checkoutTitle.textContent = 'Your seats are on hold.';
+      holdMessage.replaceChildren('Hold expires in ', countdown);
+      startCountdown(activeBooking.holdUntil);
+    } else {
+      checkoutTitle.textContent = 'Confirm your seats.';
+      holdMessage.textContent = 'Pay now to confirm your seats.';
+      clearMessage(holdEnded);
+    }
     const refreshedEvent = await getEvent(eventId);
     renderEvent(refreshedEvent);
     clearMessage(bookingStatus);
@@ -147,6 +178,7 @@ function renderEvent(event) {
   venue.textContent = event.venue;
   description.textContent = `Join the ${event.city} community at ${event.venue} for a live experience worth showing up for.`;
   art.className = `event-art ${eventArtClass(event.city)}`;
+  art.replaceChildren();
   art.append(
     el('span', { className: 'event-art-city', 'aria-hidden': 'true' }, event.city.toUpperCase()),
     el('span', { className: 'event-art-symbol', 'aria-hidden': 'true' }, '✳'),
@@ -184,7 +216,7 @@ paymentForm.addEventListener('submit', async (event) => {
     message(paymentError, 'Choose a ticket before paying.');
     return;
   }
-  if (Date.parse(activeBooking.holdUntil) <= Date.now()) {
+  if (activeBooking.holdUntil && Date.parse(activeBooking.holdUntil) <= Date.now()) {
     message(holdEnded, 'Your ticket hold has ended. Please choose your tickets again.');
     paymentForm.hidden = true;
     return;

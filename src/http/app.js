@@ -1,4 +1,5 @@
 import { realpath, readFile, stat } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +8,8 @@ import { createMemoryRepository } from '../repositories/memory.js';
 import { createBookingService } from '../services/bookingService.js';
 import { createEventService } from '../services/eventService.js';
 import { createMockPaymentGateway } from '../lib/mockPaymentGateway.js';
+import { createAuthService } from '../services/authService.js';
+import { createGuards } from './guards.js';
 import { Router } from './router.js';
 import { registerApiRoutes } from './routes.js';
 
@@ -37,6 +40,8 @@ function sendError(response, statusCode, code, message) {
 function statusForError(error) {
   const statuses = {
     FORBIDDEN: 403,
+    EMAIL_TAKEN: 409,
+    INVALID_CREDENTIALS: 401,
     INVALID_JSON: 400,
     INVALID_PATH: 400,
     INVALID_STATE: 409,
@@ -140,13 +145,13 @@ async function serveStatic(response, publicDirectory, pathname, method) {
   }
 }
 
-function createApplicationRouter(services) {
+function createApplicationRouter(services, guards) {
   const router = new Router();
   router.add('GET', '/health', (_context) => ({
     statusCode: 200,
     body: { status: 'ok' },
   }));
-  registerApiRoutes(router, services);
+  registerApiRoutes(router, services, guards);
   return router;
 }
 
@@ -154,12 +159,16 @@ export function createApp({
   publicDirectory = DEFAULT_PUBLIC_DIRECTORY,
   repository = createMemoryRepository(),
   paymentGateway = createMockPaymentGateway(),
+  authSecret = randomBytes(32).toString('base64url'),
+  now = Date.now,
 } = {}) {
+  const guards = createGuards({ authSecret, now });
   const services = {
     eventService: createEventService(repository),
     bookingService: createBookingService(repository, paymentGateway),
+    authService: createAuthService({ repository, authSecret, now }),
   };
-  const router = createApplicationRouter(services);
+  const router = createApplicationRouter(services, guards);
 
   return async function app(request, response) {
     try {
