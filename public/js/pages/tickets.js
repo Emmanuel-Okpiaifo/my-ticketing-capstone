@@ -1,7 +1,14 @@
-import { cancelBooking, listMyBookings, pay } from '../api.js';
+import {
+  acceptOffer,
+  cancelBooking,
+  listMyBookings,
+  listMyWaitlist,
+  pay,
+  refundPreview,
+} from '../api.js';
 import { renderNav } from '../nav.js';
 import { getSession } from '../session.js';
-import { el, formatDate, formatMoney } from '../ui.js';
+import { el, formatCountdown, formatDate, formatMoney } from '../ui.js';
 import { paymentTokenForCardNumber } from '../mockApi.js';
 
 const loading = document.querySelector('#tickets-loading');
@@ -9,16 +16,73 @@ const errorMessage = document.querySelector('#tickets-error');
 const loginPrompt = document.querySelector('#tickets-login');
 const content = document.querySelector('#tickets-content');
 const bookingList = document.querySelector('#booking-list');
+const waitlistLoading = document.querySelector('#waitlist-loading');
+const waitlistError = document.querySelector('#waitlist-error');
+const waitlistList = document.querySelector('#waitlist-list');
+
+let countdownTimer = null;
 
 renderNav();
 
-function displayError(message) {
-  errorMessage.textContent = message;
-  errorMessage.hidden = false;
+function showError(element, message) {
+  element.textContent = message;
+  element.hidden = false;
+}
+
+function clearError(element) {
+  element.textContent = '';
+  element.hidden = true;
+}
+
+function updateCountdowns() {
+  let hasActiveCountdown = false;
+  const now = Date.now();
+
+  for (const countdown of document.querySelectorAll('[data-countdown-until]')) {
+    const endTime = Date.parse(countdown.dataset.countdownUntil);
+    if (!Number.isFinite(endTime)) {
+      continue;
+    }
+
+    const expired = now >= endTime;
+    countdown.textContent = formatCountdown(endTime, now);
+    if (countdown.dataset.countdownKind === 'offer') {
+      const button = document.getElementById(`accept-offer-${countdown.dataset.countdownId}`);
+      if (button) button.disabled = expired;
+    } else if (countdown.dataset.countdownKind === 'hold' && expired) {
+      const button = document.getElementById(`pay-booking-${countdown.dataset.countdownId}`);
+      if (button) {
+        button.disabled = true;
+        button.textContent = 'Hold expired';
+      }
+    }
+    if (!expired) hasActiveCountdown = true;
+  }
+
+  if (countdownTimer !== null) {
+    clearInterval(countdownTimer);
+    countdownTimer = null;
+  }
+  if (hasActiveCountdown) {
+    countdownTimer = setInterval(updateCountdowns, 1000);
+  }
 }
 
 function bookingCard(booking) {
   const event = booking.event ?? {};
+  const details = [
+    el('div', {}, [el('dt', {}, 'Ticket'), el('dd', {}, booking.tierName ?? 'Ticket')]),
+    el('div', {}, [el('dt', {}, 'Quantity'), el('dd', {}, String(booking.quantity))]),
+    el('div', {}, [el('dt', {}, 'Total'), el('dd', {}, formatMoney(booking.totalCents))]),
+    el('div', {}, [el('dt', {}, 'Reference'), el('dd', { className: 'booking-reference' }, booking.reference)]),
+  ];
+  if (booking.status === 'refunded') {
+    details.push(el('div', {}, [
+      el('dt', {}, 'Refunded'),
+      el('dd', {}, formatMoney(booking.refundCents)),
+    ]));
+  }
+
   const card = el('article', { className: 'booking-card' }, [
     el('div', { className: 'booking-heading' }, [
       el('div', {}, [
@@ -31,23 +95,25 @@ function bookingCard(booking) {
       ]),
       el('span', { className: `booking-status booking-status-${booking.status}` }, booking.status),
     ]),
-    el('dl', { className: 'booking-details' }, [
-      el('div', {}, [el('dt', {}, 'Ticket'), el('dd', {}, booking.tierName ?? 'Ticket')]),
-      el('div', {}, [el('dt', {}, 'Quantity'), el('dd', {}, String(booking.quantity))]),
-      el('div', {}, [el('dt', {}, 'Total'), el('dd', {}, formatMoney(booking.totalCents))]),
-      el('div', {}, [el('dt', {}, 'Reference'), el('dd', { className: 'booking-reference' }, booking.reference)]),
-    ]),
+    el('dl', { className: 'booking-details' }, details),
   ]);
 
+  if (booking.status !== 'pending' && booking.status !== 'paid') {
+    return card;
+  }
+
+  const actionError = el('p', {
+    className: 'status-message error-message',
+    role: 'alert',
+    hidden: true,
+  });
+  const actions = [];
+
   if (booking.status === 'pending') {
-    const actionError = el('p', {
-      className: 'status-message error-message',
-      role: 'alert',
-      hidden: true,
-    });
     const cardholderId = `booking-cardholder-${booking.id}`;
+    const cardNumberId = `booking-card-${booking.id}`;
     const cardNumber = el('input', {
-      id: `booking-card-${booking.id}`,
+      id: cardNumberId,
       name: 'cardNumber',
       type: 'text',
       inputMode: 'numeric',
@@ -56,32 +122,33 @@ function bookingCard(booking) {
       placeholder: '4242 4242 4242 4242',
       required: true,
     });
+    const payButton = el('button', {
+      id: `pay-booking-${booking.id}`,
+      className: 'button button-primary',
+      type: 'submit',
+    }, 'Pay now');
     const paymentForm = el('form', {
       className: 'ticket-payment-form',
       on: {
         submit: async (event) => {
           event.preventDefault();
-          actionError.hidden = true;
+          clearError(actionError);
           let paymentToken;
           try {
             paymentToken = paymentTokenForCardNumber(cardNumber.value);
           } catch (error) {
-            actionError.textContent = error.message;
-            actionError.hidden = false;
+            showError(actionError, error.message);
             return;
           }
-          const button = paymentForm.querySelector('button[type="submit"]');
-          button.disabled = true;
-          button.textContent = 'Processing…';
+          payButton.disabled = true;
+          payButton.textContent = 'Processing…';
           try {
             await pay(booking.reference, paymentToken);
             await loadBookings();
           } catch (error) {
-            actionError.textContent = error.message || 'Payment could not be completed. Try again.';
-            actionError.hidden = false;
-          } finally {
-            button.disabled = false;
-            button.textContent = 'Pay now';
+            showError(actionError, error.message || 'Payment could not be completed. Try again.');
+            payButton.disabled = false;
+            payButton.textContent = 'Pay now';
           }
         },
       },
@@ -97,36 +164,119 @@ function bookingCard(booking) {
         }),
       ]),
       el('div', { className: 'filter-field' }, [
-        el('label', { for: `booking-card-${booking.id}` }, 'Mock card number'),
+        el('label', { for: cardNumberId }, 'Mock card number'),
         cardNumber,
         el('span', { className: 'field-hint' }, 'Success: 4242 4242 4242 4242 · Decline: 4000 0000 0000 0002'),
       ]),
-      actionError,
-      el('button', { className: 'button button-primary', type: 'submit' }, 'Pay now'),
+      payButton,
     ]);
-    const cancelButton = el('button', {
-      className: 'button button-secondary',
+    actions.push(paymentForm);
+
+    if (booking.holdUntil) {
+      actions.push(el('p', { className: 'ticket-payment-note' }, [
+        'Seats held for ',
+        el('strong', {
+          dataset: {
+            countdownUntil: booking.holdUntil,
+            countdownKind: 'hold',
+            countdownId: booking.id,
+          },
+          'aria-live': 'polite',
+        }, formatCountdown(booking.holdUntil)),
+      ]));
+    } else {
+      actions.push(el('p', { className: 'ticket-payment-note' }, 'Pay now to confirm your seats.'));
+    }
+  }
+
+  const cancelButton = el('button', {
+    className: 'button button-secondary',
+    type: 'button',
+    on: {
+      click: async () => {
+        clearError(actionError);
+        cancelButton.disabled = true;
+        try {
+          const preview = await refundPreview(booking.reference);
+          const confirmation =
+            `You will get back ${formatMoney(preview.refundCents)} ` +
+            `(${preview.percent}% of ${formatMoney(preview.amountCents)})`;
+          if (!window.confirm(confirmation)) return;
+          await cancelBooking(booking.reference);
+          await loadBookings();
+        } catch (error) {
+          showError(actionError, error.message || 'The booking could not be cancelled.');
+        } finally {
+          cancelButton.disabled = false;
+        }
+      },
+    },
+  }, 'Cancel booking');
+  actions.push(cancelButton);
+  card.append(
+    ...actions,
+    actionError,
+  );
+  return card;
+}
+
+function waitlistCard(entry) {
+  const event = entry.event ?? {};
+  const card = el('article', { className: 'waitlist-entry' }, [
+    el('div', { className: 'booking-heading' }, [
+      el('div', {}, [
+        el('p', { className: 'eyebrow' }, 'WAITLIST'),
+        el('h3', { className: 'panel-title' }, event.title ?? 'Event'),
+        el('p', { className: 'booking-event-meta' }, [
+          entry.tierName ?? 'Ticket',
+          event.city ? ` · ${event.city}` : '',
+          event.venue ? ` · ${event.venue}` : '',
+        ]),
+      ]),
+      el('span', { className: `booking-status booking-status-${entry.status}` }, entry.status),
+    ]),
+  ]);
+
+  if (entry.status === 'waiting') {
+    card.append(el('p', { className: 'waitlist-position' },
+      `You are number ${entry.position ?? '—'} in line.`));
+  } else if (entry.status === 'offered') {
+    const expired = !Number.isFinite(Date.parse(entry.offerExpiresAt)) ||
+      Date.now() >= Date.parse(entry.offerExpiresAt);
+    const countdown = el('strong', {
+      dataset: {
+        countdownUntil: entry.offerExpiresAt,
+        countdownKind: 'offer',
+        countdownId: entry.id,
+      },
+      'aria-live': 'polite',
+    }, formatCountdown(entry.offerExpiresAt));
+    const acceptButton = el('button', {
+      id: `accept-offer-${entry.id}`,
+      className: 'button button-primary',
       type: 'button',
+      disabled: expired,
       on: {
         click: async () => {
-          actionError.hidden = true;
-          cancelButton.disabled = true;
+          clearError(waitlistError);
+          acceptButton.disabled = true;
           try {
-            await cancelBooking(booking.reference);
-            await loadBookings();
-          } catch (error) {
-            actionError.textContent = error.message || 'The booking could not be cancelled.';
-            actionError.hidden = false;
-            cancelButton.disabled = false;
+            await acceptOffer(entry.id);
+            window.location.reload();
+          } catch (requestError) {
+            const message = requestError.message || 'This offer could not be accepted.';
+            await loadWaitlist();
+            showError(waitlistError, message);
           }
         },
       },
-    }, 'Cancel booking');
+    }, 'Accept offer');
     card.append(
-      el('p', { className: 'ticket-payment-note' }, 'Pay now to confirm your seats.'),
-      paymentForm,
-      cancelButton,
+      el('p', { className: 'waitlist-offer-countdown' }, ['Offer expires in ', countdown]),
+      acceptButton,
     );
+  } else if (entry.status === 'expired') {
+    card.append(el('p', { className: 'waitlist-position' }, 'This offer has expired.'));
   }
 
   return card;
@@ -134,12 +284,11 @@ function bookingCard(booking) {
 
 async function loadBookings() {
   loading.hidden = false;
-  errorMessage.hidden = true;
+  clearError(errorMessage);
   try {
     const { bookings } = await listMyBookings();
-    bookingList.replaceChildren();
     if (bookings.length === 0) {
-      bookingList.append(el('div', { className: 'empty-state' }, [
+      bookingList.replaceChildren(el('div', { className: 'empty-state' }, [
         el('span', { className: 'empty-mark', 'aria-hidden': 'true' }, '✳'),
         el('h2', {}, 'No tickets just yet.'),
         el('p', {}, 'Explore events and find your next good time.'),
@@ -149,17 +298,38 @@ async function loadBookings() {
       bookingList.replaceChildren(...bookings.map(bookingCard));
     }
     content.hidden = false;
+    updateCountdowns();
   } catch (error) {
-    displayError(error.message || 'Your bookings could not be loaded.');
+    showError(errorMessage, error.message || 'Your bookings could not be loaded.');
   } finally {
     loading.hidden = true;
   }
 }
 
-const session = getSession();
-if (session?.user.role !== 'attendee') {
+async function loadWaitlist() {
+  waitlistLoading.hidden = false;
+  clearError(waitlistError);
+  try {
+    const { entries } = await listMyWaitlist();
+    if (entries.length === 0) {
+      waitlistList.replaceChildren(el('div', { className: 'empty-state' }, [
+        el('p', {}, 'You are not on any event waitlists.'),
+      ]));
+    } else {
+      waitlistList.replaceChildren(...entries.map(waitlistCard));
+    }
+    updateCountdowns();
+  } catch (error) {
+    showError(waitlistError, error.message || 'Your waitlists could not be loaded.');
+  } finally {
+    waitlistLoading.hidden = true;
+  }
+}
+
+if (getSession()?.user.role !== 'attendee') {
   loading.hidden = true;
   loginPrompt.hidden = false;
 } else {
   loadBookings();
+  loadWaitlist();
 }

@@ -1,6 +1,74 @@
+import { Queue } from '../domain/waitlistQueue.js';
+
+function copyTier(tier, storedTier = tier) {
+  const sold = storedTier?.sold ?? tier.sold;
+  return {
+    ...tier,
+    sold,
+    remaining: tier.capacity - sold,
+    waitlist: new Queue(),
+  };
+}
+
+function copyEvent(event, storedEvent = null) {
+  const tiers = new Map();
+  for (const [tierId, tier] of event.tiers) {
+    tiers.set(tierId, copyTier(tier, storedEvent?.tiers.get(tierId) ?? tier));
+  }
+  if (storedEvent) {
+    for (const [tierId, tier] of storedEvent.tiers) {
+      if (!tiers.has(tierId)) {
+        tiers.set(tierId, copyTier(tier));
+      }
+    }
+  }
+  return { ...event, tiers };
+}
+
+function copyBooking(booking) {
+  return { ...booking };
+}
+
+function copyWaitlistEntry(entry) {
+  return { ...entry };
+}
+
+function orderedWaitlistEntries(entries, predicate) {
+  return [...entries.values()]
+    .map((entry, rowid) => ({ entry, rowid }))
+    .filter(({ entry }) => predicate(entry))
+    .sort((left, right) =>
+      left.entry.createdAt.localeCompare(right.entry.createdAt) ||
+      left.rowid - right.rowid
+    )
+    .map(({ entry }) => copyWaitlistEntry(entry));
+}
+
+function applyChanges(booking, changes) {
+  const allowed = new Set([
+    'status',
+    'paymentId',
+    'paidAt',
+    'cancelledAt',
+    'cancelReason',
+    'refundCents',
+  ]);
+  if (
+    changes === null ||
+    typeof changes !== 'object' ||
+    Array.isArray(changes) ||
+    Object.keys(changes).length === 0 ||
+    Object.keys(changes).some((key) => !allowed.has(key))
+  ) {
+    throw new TypeError('Booking changes contain an unknown column.');
+  }
+  Object.assign(booking, changes);
+}
+
 export function createMemoryRepository() {
   const events = new Map();
   const bookingsByReference = new Map();
+  const waitlistEntries = new Map();
   const usersById = new Map();
 
   return {
@@ -26,16 +94,18 @@ export function createMemoryRepository() {
     },
 
     async saveEvent(event) {
-      events.set(event.id, event);
-      return event;
+      const saved = copyEvent(event, events.get(event.id) ?? null);
+      events.set(event.id, saved);
+      return copyEvent(saved);
     },
 
     async getEvent(eventId) {
-      return events.get(eventId) ?? null;
+      const event = events.get(eventId);
+      return event ? copyEvent(event) : null;
     },
 
     async listEvents() {
-      return [...events.values()];
+      return [...events.values()].map((event) => copyEvent(event));
     },
 
     async saveTier(eventId, tier) {
@@ -43,35 +113,84 @@ export function createMemoryRepository() {
       if (!event) {
         return null;
       }
-      event.tiers.set(tier.id, tier);
-      return tier;
+      const existingTier = event.tiers.get(tier.id);
+      const saved = existingTier
+        ? copyTier(tier, existingTier)
+        : copyTier({ ...tier, sold: 0 });
+      event.tiers.set(tier.id, saved);
+      return copyTier(saved);
     },
 
     async getTier(eventId, tierId) {
-      return events.get(eventId)?.tiers.get(tierId) ?? null;
+      const tier = events.get(eventId)?.tiers.get(tierId);
+      return tier ? copyTier(tier) : null;
     },
 
     async findTier(tierId) {
       for (const event of events.values()) {
-        const tier = event.tiers.get(tierId);
-        if (tier) {
-          return { event, tier };
+        if (event.tiers.has(tierId)) {
+          const eventCopy = copyEvent(event);
+          return { event: eventCopy, tier: eventCopy.tiers.get(tierId) };
         }
       }
       return null;
     },
 
     async saveBooking(booking) {
-      bookingsByReference.set(booking.reference, booking);
-      return booking;
+      if (bookingsByReference.has(booking.reference)) {
+        throw new Error('UNIQUE constraint failed: bookings.reference');
+      }
+      const saved = copyBooking(booking);
+      bookingsByReference.set(booking.reference, saved);
+      return copyBooking(saved);
     },
 
     async getBooking(reference) {
-      return bookingsByReference.get(reference) ?? null;
+      const booking = bookingsByReference.get(reference);
+      return booking ? copyBooking(booking) : null;
     },
 
     async listBookings() {
-      return [...bookingsByReference.values()];
+      return [...bookingsByReference.values()].map(copyBooking);
+    },
+
+    async transitionBooking(reference, fromStatus, changes) {
+      const booking = bookingsByReference.get(reference);
+      if (!booking || booking.status !== fromStatus) {
+        return false;
+      }
+      applyChanges(booking, changes);
+      return true;
+    },
+
+    async listPendingBookingsBefore(cutoffIso) {
+      return [...bookingsByReference.values()]
+        .filter((booking) =>
+          booking.status === 'pending' &&
+          typeof booking.createdAt === 'string' &&
+          booking.createdAt <= cutoffIso
+        )
+        .map(copyBooking);
+    },
+
+    async reserveSeats(eventId, tierId, quantity) {
+      const tier = events.get(eventId)?.tiers.get(tierId);
+      if (!tier || tier.sold + quantity > tier.capacity) {
+        return false;
+      }
+      tier.sold += quantity;
+      tier.remaining = tier.capacity - tier.sold;
+      return true;
+    },
+
+    async releaseSeats(eventId, tierId, quantity) {
+      const tier = events.get(eventId)?.tiers.get(tierId);
+      if (!tier || tier.sold < quantity) {
+        return false;
+      }
+      tier.sold -= quantity;
+      tier.remaining = tier.capacity - tier.sold;
+      return true;
     },
 
     async listBookingsForUser(userId) {
@@ -82,7 +201,7 @@ export function createMemoryRepository() {
           const event = events.get(booking.eventId);
           const tier = event?.tiers.get(booking.tierId);
           return {
-            ...booking,
+            ...copyBooking(booking),
             event: event
               ? {
                   id: event.id,
@@ -95,6 +214,80 @@ export function createMemoryRepository() {
             tierName: tier?.name ?? null,
           };
         });
+    },
+
+    async insertWaitlistEntry(entry) {
+      if (waitlistEntries.has(entry.id)) {
+        throw new Error('UNIQUE constraint failed: waitlist_entries.id');
+      }
+      const active = [...waitlistEntries.values()].some((saved) =>
+        saved.tierId === entry.tierId &&
+        saved.userId === entry.userId &&
+        (saved.status === 'waiting' || saved.status === 'offered')
+      );
+      if (active) {
+        throw new Error('UNIQUE constraint failed: waitlist_entries.tier_id, waitlist_entries.user_id');
+      }
+      const saved = copyWaitlistEntry(entry);
+      waitlistEntries.set(saved.id, saved);
+      return copyWaitlistEntry(saved);
+    },
+
+    async findWaitlistEntry(id) {
+      const entry = waitlistEntries.get(id);
+      return entry ? copyWaitlistEntry(entry) : null;
+    },
+
+    async findActiveWaitlistEntry(tierId, userId) {
+      const entry = [...waitlistEntries.values()].find((saved) =>
+        saved.tierId === tierId &&
+        saved.userId === userId &&
+        (saved.status === 'waiting' || saved.status === 'offered')
+      );
+      return entry ? copyWaitlistEntry(entry) : null;
+    },
+
+    async listWaitingForTier(tierId) {
+      return orderedWaitlistEntries(
+        waitlistEntries,
+        (entry) => entry.tierId === tierId && entry.status === 'waiting',
+      );
+    },
+
+    async listWaitlistForUser(userId) {
+      return orderedWaitlistEntries(
+        waitlistEntries,
+        (entry) => entry.userId === userId,
+      );
+    },
+
+    async transitionWaitlistEntry(id, fromStatus, changes) {
+      const allowed = new Set(['status', 'offeredAt', 'offerExpiresAt']);
+      if (
+        changes === null ||
+        typeof changes !== 'object' ||
+        Array.isArray(changes) ||
+        Object.keys(changes).length === 0 ||
+        Object.keys(changes).some((key) => !allowed.has(key))
+      ) {
+        throw new TypeError('Waitlist changes contain an unknown column.');
+      }
+      const entry = waitlistEntries.get(id);
+      if (!entry || entry.status !== fromStatus) {
+        return false;
+      }
+      Object.assign(entry, changes);
+      return true;
+    },
+
+    async listOffersExpiredBefore(nowIso) {
+      return orderedWaitlistEntries(
+        waitlistEntries,
+        (entry) =>
+          entry.status === 'offered' &&
+          typeof entry.offerExpiresAt === 'string' &&
+          entry.offerExpiresAt <= nowIso,
+      );
     },
   };
 }

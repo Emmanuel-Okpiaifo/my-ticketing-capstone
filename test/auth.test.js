@@ -132,7 +132,11 @@ test('login succeeds and wrong or unknown credentials return identical errors', 
 test('missing, edited and expired bearer tokens are unauthenticated', async (t) => {
   const app = await startApp(t);
   const organizer = await app.signup('Organizer', 'organizer');
-  const editedToken = `${organizer.body.token.slice(0, -1)}A`;
+  // Change the FIRST signature character, and always to a different one.
+  // The old version set the last character to 'A', which was already 'A'
+  // about 1 time in 16, so the "edited" token was valid and the test flaked.
+  const [header, payload, signature] = organizer.body.token.split('.');
+  const editedToken = `${header}.${payload}.${signature[0] === 'A' ? 'B' : 'A'}${signature.slice(1)}`;
   const expiredToken = signToken(
     { sub: organizer.body.user.id, role: 'organizer' },
     TEST_AUTH_SECRET,

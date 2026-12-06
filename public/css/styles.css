@@ -410,7 +410,7 @@ h1, h2, h3, p { margin-top: 0; }
 .tier-name { margin: 0 0 6px; font: 700 15px "Manrope", sans-serif; }
 .tier-price { margin: 0 0 5px; color: var(--lime); font: 700 17px "Manrope", sans-serif; }
 .tier-help { margin: 0; color: var(--subtle); font-size: 10px; }
-.tier-actions { display: flex; align-items: center; gap: 12px; }
+.tier-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .tier-remaining { color: var(--muted); font-size: 10px; white-space: nowrap; }
 .quantity-control input { width: 66px; min-height: 39px; }
 .button { min-height: 42px; padding: 0 17px; display: inline-flex; align-items: center; justify-content: center; gap: 12px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: 700; transition: background .18s ease, transform .18s ease, opacity .18s ease; }
@@ -486,6 +486,16 @@ h1, h2, h3, p { margin-top: 0; }
 .ticket-payment-form .field-hint { line-height: 1.6; }
 .ticket-payment-form .status-message { grid-column: 1 / -1; margin: 0; }
 .booking-card > .button-secondary { margin-top: 12px; }
+.ticket-payment-note strong { color: var(--lime); font: 700 14px "Manrope", sans-serif; letter-spacing: 1px; }
+.booking-card > .status-message { margin: 14px 0 0; }
+.waitlist-section { margin-top: 58px; }
+.waitlist-list { display: grid; gap: 15px; }
+.waitlist-entry { padding: clamp(18px, 3vw, 27px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.waitlist-entry .booking-heading { margin-bottom: 16px; }
+.waitlist-entry .panel-title { margin: 8px 0 0; }
+.waitlist-position, .waitlist-offer-countdown { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
+.waitlist-offer-countdown strong { margin-left: 4px; color: var(--lime); font: 700 14px "Manrope", sans-serif; letter-spacing: 1px; }
+.waitlist-entry .status-message { margin: 12px 0 0; }
 
 [hidden] { display: none !important; }
 

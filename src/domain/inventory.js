@@ -279,7 +279,7 @@ export function joinWaitlist(store, waitlistInput) {
   validateQuantity(waitlistInput.quantity);
 
   if (tier.remaining > 0) {
-    throw new DomainError('Tickets are still available for this tier.', 'WAITLIST_NOT_NEEDED');
+    throw new DomainError('Tickets are still available for this tier.', 'NOT_SOLD_OUT');
   }
 
   const entry = {

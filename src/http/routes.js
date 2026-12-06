@@ -1,4 +1,8 @@
-export function registerApiRoutes(router, { eventService, bookingService, authService }, guards) {
+export function registerApiRoutes(
+  router,
+  { eventService, bookingService, waitlistService, authService },
+  guards,
+) {
   router.add('POST', '/api/auth/signup', async ({ body }) => ({
     statusCode: 201,
     body: await authService.signup(body),
@@ -74,6 +78,35 @@ export function registerApiRoutes(router, { eventService, bookingService, authSe
     return {
       statusCode: 200,
       body: await bookingService.getForUser(params.reference, user.id),
+    };
+  });
+  router.add('GET', '/api/bookings/:reference/refund-preview', async ({ request, params }) => {
+    const user = guards.requireRole(request, 'attendee');
+    return {
+      statusCode: 200,
+      body: await bookingService.previewCancel(params.reference, user.id),
+    };
+  });
+
+  router.add('POST', '/api/waitlist', async ({ request, body }) => {
+    const user = guards.requireRole(request, 'attendee');
+    return {
+      statusCode: 201,
+      body: await waitlistService.join(body, user.id),
+    };
+  });
+  router.add('GET', '/api/waitlist', async ({ request }) => {
+    const user = guards.requireRole(request, 'attendee');
+    return {
+      statusCode: 200,
+      body: { entries: await waitlistService.listMine(user.id) },
+    };
+  });
+  router.add('POST', '/api/waitlist/:id/accept', async ({ request, params }) => {
+    const user = guards.requireRole(request, 'attendee');
+    return {
+      statusCode: 201,
+      body: await waitlistService.accept(params.id, user.id),
     };
   });
 }

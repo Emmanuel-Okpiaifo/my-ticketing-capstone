@@ -172,6 +172,110 @@ curl -i "http://localhost:3000/api/bookings/$REFERENCE" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
+Preview the cancellation refund before asking the attendee to confirm. A
+pending booking has not been charged, so its preview reports a zero refund:
+
+```bash
+curl -i "http://localhost:3000/api/bookings/$REFERENCE/refund-preview" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+```json
+{
+  "reference": "GTH-7K4M2Q",
+  "status": "paid",
+  "amountCents": 100000,
+  "percent": 100,
+  "refundCents": 100000
+}
+```
+
+Cancel a booking after reviewing the preview:
+
+```bash
+curl -i -X POST "http://localhost:3000/api/bookings/$REFERENCE/cancel" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+Join the waitlist when a published tier is sold out. `quantity` is optional and
+defaults to one:
+
+```bash
+curl -i -X POST http://localhost:3000/api/waitlist \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' \
+  -d "{\"tierId\":\"$TIER_ID\",\"quantity\":2}"
+```
+
+```json
+{
+  "id": "waitlist-entry-id",
+  "eventId": "event-id",
+  "tierId": "tier-id",
+  "userId": "attendee-id",
+  "quantity": 2,
+  "status": "waiting",
+  "createdAt": "2027-01-01T12:00:00.000Z",
+  "offeredAt": null,
+  "offerExpiresAt": null,
+  "position": 1
+}
+```
+
+List your waitlist entries. Entries can be `waiting`, `offered`, `accepted`, or
+`expired`; an active offer includes its expiry time:
+
+```bash
+curl -i http://localhost:3000/api/waitlist \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+```json
+{
+  "entries": [
+    {
+      "id": "waitlist-entry-id",
+      "eventId": "event-id",
+      "tierId": "tier-id",
+      "userId": "attendee-id",
+      "quantity": 2,
+      "status": "offered",
+      "createdAt": "2027-01-01T12:00:00.000Z",
+      "offeredAt": "2027-01-01T12:10:00.000Z",
+      "offerExpiresAt": "2027-01-01T12:25:00.000Z",
+      "position": null,
+      "tierName": "General",
+      "event": {
+        "id": "event-id",
+        "title": "Lagos Tech Meetup",
+        "city": "Lagos",
+        "venue": "Landmark Centre",
+        "startsAt": "2027-03-20T17:00:00.000Z"
+      }
+    }
+  ]
+}
+```
+
+Accept an offer before `offerExpiresAt`. The response is a pending booking with
+a `holdUntil` time for checkout:
+
+```bash
+WAITLIST_ENTRY_ID='paste-waitlist-entry-id-here'
+curl -i -X POST "http://localhost:3000/api/waitlist/$WAITLIST_ENTRY_ID/accept" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+```json
+{
+  "reference": "GTH-7K4M2Q",
+  "status": "pending",
+  "quantity": 2,
+  "totalCents": 100000,
+  "holdUntil": "2027-01-01T12:35:00.000Z"
+}
+```
+
 Check server health:
 
 ```bash

@@ -115,3 +115,19 @@ export function getBooking(reference) {
 export function cancelBooking(reference) {
   return request('POST', `/api/bookings/${encodeURIComponent(reference)}/cancel`);
 }
+
+export function refundPreview(reference) {
+  return request('GET', `/api/bookings/${encodeURIComponent(reference)}/refund-preview`);
+}
+
+export function joinWaitlist(input) {
+  return request('POST', '/api/waitlist', input);
+}
+
+export function listMyWaitlist() {
+  return request('GET', '/api/waitlist');
+}
+
+export function acceptOffer(entryId) {
+  return request('POST', `/api/waitlist/${encodeURIComponent(entryId)}/accept`);
+}

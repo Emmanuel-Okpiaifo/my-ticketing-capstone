@@ -32,6 +32,8 @@ test('50 simultaneous attempts to book one seat allow exactly one booking', asyn
     capacity: 1,
   }, 'oversell-organizer');
   await eventService.publish(event.id, 'oversell-organizer');
+  const staleEvent = await repository.getEvent(event.id);
+  const staleTier = await repository.getTier(event.id, tier.id);
 
   const results = await Promise.allSettled(
     Array.from({ length: 50 }, (_, index) =>
@@ -52,6 +54,8 @@ test('50 simultaneous attempts to book one seat allow exactly one booking', asyn
   assert.ok(rejected.every((result) => result.reason.message === 'The "Final seat" tier is sold out.'));
   assert.equal((await repository.listBookings()).length, 1);
 
+  await repository.saveEvent(staleEvent);
+  await repository.saveTier(event.id, staleTier);
   const storedEvent = await repository.getEvent(event.id);
   assert.equal(storedEvent.tiers.get(tier.id).sold, 1);
 });

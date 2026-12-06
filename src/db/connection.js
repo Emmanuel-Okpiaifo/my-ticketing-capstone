@@ -7,6 +7,11 @@ const SCHEMA_PATH = fileURLToPath(new URL('./schema.sql', import.meta.url));
 
 export const ADDED_COLUMNS = [
   { table: 'users', column: 'password_hash', definition: 'TEXT' },
+  { table: 'bookings', column: 'created_at', definition: 'TEXT' },
+  { table: 'bookings', column: 'paid_at', definition: 'TEXT' },
+  { table: 'bookings', column: 'cancelled_at', definition: 'TEXT' },
+  { table: 'bookings', column: 'cancel_reason', definition: 'TEXT' },
+  { table: 'bookings', column: 'refund_cents', definition: 'INTEGER NOT NULL DEFAULT 0' },
 ];
 
 export function openDatabase(databasePath) {

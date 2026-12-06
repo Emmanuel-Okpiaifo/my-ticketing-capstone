@@ -6,10 +6,14 @@ import { TEST_AUTH_SECRET } from './auth.js';
 
 let signupCounter = 0;
 
-export async function startApp(t) {
+export async function startApp(t, options = {}) {
   const database = openDatabase(':memory:');
   const repository = createSQLiteRepository(database);
-  const server = createHttpServer({ repository, authSecret: TEST_AUTH_SECRET });
+  const server = createHttpServer({
+    ...options,
+    repository,
+    authSecret: options.authSecret ?? TEST_AUTH_SECRET,
+  });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(0, '127.0.0.1', resolve);
