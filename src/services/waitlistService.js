@@ -19,6 +19,12 @@ function offerExpiredError() {
   return new DomainError('The waitlist offer has expired.', 'OFFER_EXPIRED');
 }
 
+function assertEventNotStarted(event, now) {
+  if (Date.parse(event.date) <= now.getTime()) {
+    throw new DomainError('The event has already started.', 'EVENT_STARTED');
+  }
+}
+
 export function createWaitlistService({ repository, seatService, bookingService, clock } = {}) {
   if (
     !repository ||
@@ -76,6 +82,8 @@ export function createWaitlistService({ repository, seatService, bookingService,
       if (!tierResult.event.published) {
         throw new DomainError('The event is not published.', 'INVALID_STATE');
       }
+      const now = currentDate(clock);
+      assertEventNotStarted(tierResult.event, now);
       if (await repository.findActiveWaitlistEntry(input.tierId, userId)) {
         throw new DomainError('You are already on this waitlist.', 'ALREADY_ON_WAITLIST');
       }
@@ -90,7 +98,7 @@ export function createWaitlistService({ repository, seatService, bookingService,
         userId,
         quantity,
         status: 'waiting',
-        createdAt: currentDate(clock).toISOString(),
+        createdAt: now.toISOString(),
         offeredAt: null,
         offerExpiresAt: null,
       };
@@ -141,6 +149,11 @@ export function createWaitlistService({ repository, seatService, bookingService,
       if (entry.userId !== userId) {
         throw new DomainError('You are not allowed to accept this offer.', 'FORBIDDEN');
       }
+      const event = await repository.getEvent(entry.eventId);
+      if (!event) {
+        throw new DomainError(`Event "${entry.eventId}" was not found.`, 'NOT_FOUND');
+      }
+      assertEventNotStarted(event, currentDate(clock));
       if (entry.status === 'expired') {
         throw offerExpiredError();
       }

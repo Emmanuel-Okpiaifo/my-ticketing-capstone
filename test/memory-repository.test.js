@@ -64,6 +64,40 @@ test('memory repository returns copies and never overwrites stored seat counts',
   ), false);
 });
 
+test('memory repository updates event details without replacing ownership or ticket inventory', async () => {
+  const repository = createMemoryRepository();
+  const store = createStore();
+  const event = createEvent(store, {
+    title: 'Original event',
+    city: 'Lagos',
+    venue: 'Original venue',
+    date: '2027-01-10',
+  });
+  event.organizerId = 'organizer-1';
+  await repository.saveEvent(event);
+  const tier = addTier(store, event.id, {
+    name: 'General',
+    priceCents: 500,
+    capacity: 2,
+  });
+  await repository.saveTier(event.id, tier);
+  await repository.reserveSeats(event.id, tier.id, 1);
+
+  const edited = await repository.getEvent(event.id);
+  edited.title = 'Updated event';
+  edited.name = 'Updated event';
+  edited.description = 'Updated details.';
+  edited.date = '2027-02-10';
+  assert.equal(await repository.updateEvent(edited), true);
+
+  const saved = await repository.getEvent(event.id);
+  assert.equal(saved.title, 'Updated event');
+  assert.equal(saved.organizerId, 'organizer-1');
+  assert.equal(saved.tiers.get(tier.id).sold, 1);
+  assert.equal(saved.tiers.get(tier.id).remaining, 1);
+  assert.equal(await repository.updateEvent({ ...edited, id: 'missing' }), false);
+});
+
 test('memory repository manages event staff assignments and lists assigned events', async () => {
   const repository = createMemoryRepository();
   await repository.insertUser({

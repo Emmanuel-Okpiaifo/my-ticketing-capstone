@@ -27,6 +27,10 @@ export function registerApiRoutes(
     const user = guards.requireRole(request, 'organizer');
     return { statusCode: 201, body: await eventService.create(body, user.id) };
   });
+  router.add('PATCH', '/api/events/:id', async ({ request, params, body }) => {
+    const user = guards.requireRole(request, 'organizer');
+    return { statusCode: 200, body: await eventService.update(params.id, body, user.id) };
+  });
   router.add('POST', '/api/events/:id/tiers', async ({ request, params, body }) => {
     const user = guards.requireRole(request, 'organizer');
     return { statusCode: 201, body: await eventService.addTier(params.id, body, user.id) };

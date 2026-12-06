@@ -24,7 +24,7 @@ test('50 simultaneous attempts to book one seat allow exactly one booking', asyn
     title: 'Oversell test',
     city: 'Lagos',
     venue: 'Test Hall',
-    startsAt: '2026-12-05T17:00:00Z',
+    startsAt: '2027-12-05T17:00:00Z',
   }, 'oversell-organizer');
   const tier = await eventService.addTier(event.id, {
     name: 'Final seat',

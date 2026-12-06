@@ -19,6 +19,16 @@ const codeInput = document.querySelector('#ticket-code');
 const scanButton = document.querySelector('#scan');
 const video = document.querySelector('#camera');
 
+function showExpiredSession() {
+  content.hidden = true;
+  loginPrompt.querySelector('p').textContent = 'Your session has expired. Please log in again.';
+  loginPrompt.hidden = false;
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('gather:session-expired', showExpiredSession);
+}
+
 if (!session) {
   loginPrompt.hidden = false;
 } else if (!['staff', 'organizer'].includes(session.user.role)) {
@@ -51,6 +61,7 @@ if (!session) {
     }
     eventsStatus.hidden = true;
     submit.disabled = true;
+    let sessionExpired = false;
     try {
       const admission = await checkInTicket({
         eventId: form.elements.eventId.value.trim(),
@@ -65,6 +76,11 @@ if (!session) {
         el('p', {}, `Booking ${admission.reference}`),
       );
     } catch (error) {
+      if (error.code === 'UNAUTHENTICATED') {
+        sessionExpired = true;
+        showExpiredSession();
+        return;
+      }
       const alreadyUsed = error.code === 'ALREADY_CHECKED_IN';
       result.className = `status-message ${alreadyUsed ? 'checkin-result-used' : 'error-message'} checkin-result ${alreadyUsed ? 'checkin-result-used' : 'checkin-result-denied'}`;
       const reasons = {
@@ -84,10 +100,12 @@ if (!session) {
         result.append(el('p', {}, `First used ${formatDate(error.details.firstUsedAt)}.`));
       }
     } finally {
-      codeInput.value = '';
-      codeInput.focus();
-      result.hidden = false;
-      animateEntrance(result);
+      if (!sessionExpired) {
+        codeInput.value = '';
+        codeInput.focus();
+        result.hidden = false;
+        animateEntrance(result);
+      }
       submit.disabled = false;
     }
   });
@@ -119,9 +137,13 @@ async function loadEvents() {
     eventsStatus.textContent = '';
     eventsStatus.hidden = true;
   } catch (error) {
-    eventsStatus.textContent = `Could not load events: ${error.message}`;
-    eventsStatus.className = 'status-message error-message';
-    eventsStatus.hidden = false;
+    if (error.code === 'UNAUTHENTICATED') {
+      showExpiredSession();
+    } else {
+      eventsStatus.textContent = `Could not load events: ${error.message}`;
+      eventsStatus.className = 'status-message error-message';
+      eventsStatus.hidden = false;
+    }
   }
 }
 

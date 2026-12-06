@@ -129,7 +129,7 @@ try {
   ];
 
   if (existingEvents.length === 0) {
-    const seedPassword = process.env.SEED_PASSWORD ?? randomBytes(18).toString('base64url');
+    const seedPassword = process.env.SEED_PASSWORD || randomBytes(18).toString('base64url');
     if (!process.env.SEED_PASSWORD) {
       console.log(`Generated seed password (shown once): ${seedPassword}`);
     }

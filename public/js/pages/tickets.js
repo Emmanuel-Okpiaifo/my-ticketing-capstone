@@ -10,7 +10,7 @@ import { drawQr } from '../qr.js';
 import { renderNav } from '../nav.js';
 import { getSession } from '../session.js';
 import { animateEntrance, el, formatCountdown, formatDate, formatMoney, showToast } from '../ui.js';
-import { paymentTokenForCardNumber } from '../mockApi.js';
+import { paymentTokenForCardNumber } from '../paymentTestCards.js';
 import { attachSavedDemoCardPicker, numberForSavedDemoCard, saveDemoCardToken } from '../savedDemoCards.js';
 
 const loading = document.querySelector('#tickets-loading');
@@ -31,8 +31,20 @@ let countdownTimer = null;
 let currentBookings = [];
 let currentWaitlistEntries = null;
 let cancelReference = null;
+let sessionExpired = false;
 
 renderNav();
+
+function showExpiredSession() {
+  sessionExpired = true;
+  content.hidden = true;
+  loginPrompt.querySelector('p').textContent = 'Your session has expired. Please log in again.';
+  loginPrompt.hidden = false;
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('gather:session-expired', showExpiredSession);
+}
 
 function showError(element, message) {
   element.textContent = message;
@@ -126,6 +138,14 @@ function createPaymentDialogs(booking) {
       resultTitle.textContent = success ? 'Payment approved' : 'Payment not approved';
       resultMessage.textContent = message;
       resultDialog.showModal();
+    },
+    dismiss() {
+      if (processingDialog.open) processingDialog.close();
+      if (resultDialog.open) resultDialog.close();
+      else {
+        processingDialog.remove();
+        resultDialog.remove();
+      }
     },
   };
 }
@@ -353,6 +373,11 @@ function bookingCard(booking) {
             showToast('GatherPay demo payment approved. No real charge was made.');
             await loadBookings();
           } catch (error) {
+            if (error.code === 'UNAUTHENTICATED') {
+              dialogs.dismiss();
+              showExpiredSession();
+              return;
+            }
             const resultMessage = error.code === 'PAYMENT_DECLINED'
               ? 'The GatherPay decline test card was declined. No real charge was made.'
               : `GatherPay demo checkout could not complete this test payment. ${error.message || 'Please try again.'}`;
@@ -415,6 +440,10 @@ function bookingCard(booking) {
           clearError(cancelDialogError);
           cancelDialog.showModal();
         } catch (error) {
+          if (error.code === 'UNAUTHENTICATED') {
+            showExpiredSession();
+            return;
+          }
           showError(actionError, error.message || 'The booking could not be cancelled.');
         } finally {
           cancelButton.disabled = false;
@@ -484,6 +513,10 @@ function waitlistCard(entry) {
             await loadBookings();
             await loadWaitlist();
           } catch (requestError) {
+            if (requestError.code === 'UNAUTHENTICATED') {
+              showExpiredSession();
+              return;
+            }
             const message = requestError.message || 'This offer could not be accepted.';
             await loadWaitlist();
             showError(waitlistError, message);
@@ -507,6 +540,9 @@ async function loadBookings() {
   clearError(errorMessage);
   try {
     const { bookings } = await listMyBookings();
+    if (sessionExpired) {
+      return;
+    }
     currentBookings = bookings;
     if (currentWaitlistEntries !== null) {
       waitlistList.replaceChildren(...currentWaitlistEntries.map(waitlistCard));
@@ -521,11 +557,17 @@ async function loadBookings() {
     } else {
       bookingList.replaceChildren(...bookings.map(bookingCard));
     }
-    content.hidden = false;
+    if (!sessionExpired) {
+      content.hidden = false;
+    }
     animateEntrance(bookingList);
     updateCountdowns();
   } catch (error) {
-    showError(errorMessage, error.message || 'Your bookings could not be loaded.');
+    if (error.code === 'UNAUTHENTICATED') {
+      showExpiredSession();
+    } else {
+      showError(errorMessage, error.message || 'Your bookings could not be loaded.');
+    }
   } finally {
     loading.hidden = true;
   }
@@ -536,6 +578,9 @@ async function loadWaitlist() {
   clearError(waitlistError);
   try {
     const { entries } = await listMyWaitlist();
+    if (sessionExpired) {
+      return;
+    }
     currentWaitlistEntries = entries;
     if (entries.length === 0) {
       waitlistList.replaceChildren(el('div', { className: 'empty-state' }, [
@@ -547,7 +592,11 @@ async function loadWaitlist() {
     animateEntrance(waitlistList);
     updateCountdowns();
   } catch (error) {
-    showError(waitlistError, error.message || 'Your waitlists could not be loaded.');
+    if (error.code === 'UNAUTHENTICATED') {
+      showExpiredSession();
+    } else {
+      showError(waitlistError, error.message || 'Your waitlists could not be loaded.');
+    }
   } finally {
     waitlistLoading.hidden = true;
   }
@@ -564,7 +613,12 @@ confirmCancelButton.addEventListener('click', async () => {
     await loadBookings();
     await loadWaitlist();
   } catch (error) {
-    showError(cancelDialogError, error.message || 'The booking could not be cancelled.');
+    if (error.code === 'UNAUTHENTICATED') {
+      cancelDialog.close();
+      showExpiredSession();
+    } else {
+      showError(cancelDialogError, error.message || 'The booking could not be cancelled.');
+    }
   } finally {
     confirmCancelButton.disabled = false;
   }

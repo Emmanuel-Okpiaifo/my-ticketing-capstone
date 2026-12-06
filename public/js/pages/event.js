@@ -5,7 +5,7 @@ import {
   listMyBookings,
   pay,
 } from '../api.js';
-import { paymentTokenForCardNumber } from '../mockApi.js';
+import { paymentTokenForCardNumber } from '../paymentTestCards.js';
 import { getSession } from '../session.js';
 import { renderNav } from '../nav.js';
 import { attachEventImageFallback, eventImageAlt, eventImageUrl } from '../eventImages.js';
