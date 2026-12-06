@@ -104,7 +104,24 @@
 - Its browser check of the refund confirm box failed ("Action was interrupted by a dialog"), but its summary still said the refund amount was verified. I checked it myself in the browser.
 - It wrote its own entries in docs/ai-log.md without being asked, split across two sections and missing the frontend, so I replaced them with this one.
 - In 8C it changed backend code (holdUntil on listed bookings, zero refund preview for pending bookings) even though the prompt was frontend only. The changes were needed, but I read them before accepting.
+- The Build 7 tampered-token test failed about 1 run in 16, because setting the last character to 'A' sometimes changed nothing. I caught it on the third repeat run and changed the test to edit the first signature character instead.
 
 **How I fixed it:** Copilot fixed the failing tests and I re-ran npm test three times. I did the refund confirm, waitlist, offer and expiry checks by hand with short timers (BOOKING_HOLD_MINUTES=2, OFFER_MINUTES=2).
 
 **What I learned:** Boundaries need their own tests (exactly 7 days, 6 days 23 hours). "Release exactly once" comes from winning a compare-and-set on the status first and only then giving the seats back. A controllable clock turns a 10-minute wait into one line of test code, but moving it also moves everything else that depends on time, like login tokens. And an AI saying "verified" is not the same as the check passing: read the log.
+
+## Build 8 fixes: bugs found in a full review
+
+**Tool:** GitHub Copilot (VS Code, agent mode)
+
+**What I asked for:** Fixes for bugs found when I reviewed Builds 1-8: refunds failing after a server restart (the mock gateway forgot charges), a waitlist join racing a cancel and leaving a free seat while someone stayed "waiting", old databases never backfilling created_at, npm run demo and npm run oversell crashing, refund-preview recalculating refunds for already refunded bookings, the wrong error when a cancel wins against a payment, and no SQLite test proving the compare-and-set.
+
+**What it produced:** Restart-safe refunds (chargedCents), an offerToWaitlist call after joining, a created_at backfill, working demo scripts, a fixed refund preview and pay error, test/sqlite-cas.test.js plus race tests, error logging on 500s, engines in package.json, and README and architecture updates. npm test: 90 passing.
+
+**What it got wrong:**
+- Its first run of the targeted refund, waitlist, maintenance and CAS tests failed, and it had to fix the new waitlist test before they passed.
+- The bugs themselves came from earlier AI-written code: the Build 8 tests all passed, yet the "three concurrent cancels" test still passed with the SQLite compare-and-set deleted, so it never proved what it claimed.
+
+**How I fixed it:** Copilot fixed the failing test. I had it remove the SQLite status guards on purpose to show the new CAS test fails ([true, true] instead of [true, false]), then put them back. I ran npm test 20 times in a row and both demo scripts.
+
+**What I learned:** A passing test only matters if it fails when the code is broken: delete the important line and check that something goes red. Races hide in the gap between reading a value and acting on it.

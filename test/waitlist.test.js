@@ -132,6 +132,54 @@ test('duplicate and simultaneous joins leave exactly one active entry', async (t
   assert.equal(mine.body.entries.length, 1);
 });
 
+test('twenty joins racing with cancellations never leave waiting entries beside free seats', async (t) => {
+  const clock = createFakeClock('2027-01-01T00:00:00.000Z');
+  const app = await startApp(t, { clock });
+  const { event, tier } = await createEventWithTier(app, clock, 1, 'Waitlist race event');
+  let buyer = await fillTier(app, tier.id);
+
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const attendee = await app.signup(`Race attendee ${attempt + 1}`);
+    const [joined, cancelled] = await Promise.all([
+      join(app, attendee.body.token, tier.id),
+      releaseToWaitlist(app, buyer.attendee, buyer.booking),
+    ]);
+    assert.equal(cancelled.statusCode, 200);
+
+    const [mine, state] = await Promise.all([
+      app.call('GET', '/api/waitlist', { token: attendee.body.token }),
+      app.call('GET', `/api/events/${event.id}`),
+    ]);
+    const remaining = state.body.tiers[0].remaining;
+    assert.equal(
+      mine.body.entries.some((entry) => entry.status === 'waiting') && remaining > 0,
+      false,
+      `attempt ${attempt + 1} left a waiting entry while ${remaining} seats remained`,
+    );
+
+    if (joined.statusCode === 201) {
+      const currentEntry = mine.body.entries.find((entry) => entry.tierId === tier.id);
+      assert.equal(currentEntry?.status, 'offered');
+      const accepted = await app.call(
+        'POST',
+        `/api/waitlist/${currentEntry.id}/accept`,
+        { token: attendee.body.token },
+      );
+      assert.equal(accepted.statusCode, 201);
+      buyer = { attendee, booking: accepted.body };
+    } else {
+      assert.equal(joined.statusCode, 409);
+      assert.equal(joined.body.error.code, 'NOT_SOLD_OUT');
+      const replacement = await app.call('POST', '/api/bookings', {
+        token: attendee.body.token,
+        body: { tierId: tier.id, quantity: 1 },
+      });
+      assert.equal(replacement.statusCode, 201);
+      buyer = { attendee, booking: replacement.body };
+    }
+  }
+});
+
 test('a released seat is held for the first person, who can accept and pay', async (t) => {
   const { app, event, tier, original } = await createSoldOutScenario(t);
   const attendeeA = await app.signup('Waitlist A');
