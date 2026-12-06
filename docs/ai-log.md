@@ -70,17 +70,6 @@
 
 **What I learned:** Keeping all data access behind `api.js` lets a frontend switch from mock data to the real API without changing its page scripts. A payment form can demonstrate success and decline paths without sending a card number to a server.
 
-## Build 7: Login, roles and private data
-
-**What I asked for:** Implement the Build 7 backend with scrypt password hashes, expiring HS256 bearer tokens, persisted users, role and ownership guards, private booking/event routes, a migrated SQLite schema, seeded accounts/events, updated API examples, and tests. The requested scope excluded `public/`.
-
-**What it produced:** Password and token helpers, auth service and guards, user persistence for both repositories, schema migration for `password_hash`, authenticated API routes, and revised test/API documentation. `npm test`: 56 passing, 0 failing.
-
-**What I checked:** Signup stores only a salted scrypt hash; login errors are identical for unknown email and wrong password; edited, expired, wrong-secret and `alg: none` tokens are rejected; role/ownership checks protect events and bookings; legacy user tables are migrated.
-
-**What I changed:** Removed `x-user-id` handling and implicit fake-user creation, added explicit user insertion and authenticated route tests, seeded 2027 events and three roles, and updated the README/API examples. No files in `public/` were changed.
-
-**What I learned:** Authentication establishes who a caller is; role and ownership checks separately decide what that caller may do. Keeping user creation explicit also makes SQLite foreign-key failures reveal missing setup rather than silently creating identities from request headers.
 
 ## Build 7: Login, roles and a connected app
 
@@ -92,7 +81,7 @@
 
 **What it got wrong:**
 - Its patch edits to test/build-4.test.js failed twice because it assumed lines that weren't in my file; it had to re-read the file and fall back to a scripted find-and-replace.
-- In its own browser check, normal clicks on buttons timed out ("element not stable"), so it force-clicked and submitted forms through code. I re-tested the whole flow by hand with a real mouse: [it worked / what I found and fixed].
+- In its own browser check, normal clicks on buttons timed out ("element not stable"), so it force-clicked and submitted forms through code. I re-tested the whole flow by hand with a real mouse: It worked.
 
 **What I checked:** Signup stores only a salted scrypt hash; wrong password and unknown email give identical 401s; edited, expired, wrong-secret and alg "none" tokens are rejected; an attendee can't create events (403); another organizer can't edit my event (403); another attendee can't read my booking (403); drafts are 404 to everyone but the owner; full organizer-to-attendee flow including a declined card then a paid one.
 
