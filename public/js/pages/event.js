@@ -8,7 +8,8 @@ import {
 import { paymentTokenForCardNumber } from '../mockApi.js';
 import { getSession } from '../session.js';
 import { renderNav } from '../nav.js';
-import { el, eventArtClass, formatCountdown, formatDate, formatMoney } from '../ui.js';
+import { attachEventImageFallback, eventImageAlt, eventImageUrl } from '../eventImages.js';
+import { el, formatCountdown, formatDate, formatMoney } from '../ui.js';
 
 const loading = document.querySelector('#event-loading');
 const errorMessage = document.querySelector('#event-error');
@@ -70,17 +71,46 @@ function renderTier(tier) {
     disabled: soldOut,
     'aria-describedby': `${quantityId}-help`,
   });
+  const decreaseButton = el('button', {
+    className: 'quantity-stepper',
+    type: 'button',
+    disabled: soldOut,
+    'aria-label': `Remove one ${tier.name} ticket`,
+    on: {
+      click: () => {
+        quantityInput.value = String(Math.max(1, Number(quantityInput.value) - 1));
+        quantityInput.dispatchEvent(new Event('input', { bubbles: true }));
+      },
+    },
+  }, '−');
+  const increaseButton = el('button', {
+    className: 'quantity-stepper',
+    type: 'button',
+    disabled: soldOut,
+    'aria-label': `Add one ${tier.name} ticket`,
+    on: {
+      click: () => {
+        quantityInput.value = String(Math.min(Number(quantityInput.max), Number(quantityInput.value) + 1));
+        quantityInput.dispatchEvent(new Event('input', { bubbles: true }));
+      },
+    },
+  }, '+');
+  let tierCard;
   const buyButton = el('button', {
     className: 'button button-primary tier-buy-button',
     type: 'button',
     disabled: soldOut,
     on: {
-      click: () => bookTier(tier, quantityInput, buyButton),
+      click: () => {
+        tierCard.classList.add('tier-card-selected');
+        bookTier(tier, quantityInput, buyButton);
+      },
     },
   }, soldOut ? 'Sold out' : 'Choose tickets');
   const remainingLabel = soldOut
     ? el('span', { className: 'sold-out-chip' }, 'Sold out')
-    : el('span', { className: 'tier-remaining' }, `${tier.remaining} left`);
+    : el('span', { className: 'tier-remaining' },
+        `${tier.remaining} ${tier.remaining === 1 ? 'seat' : 'seats'} left`);
   const session = getSession();
   const existingBooking = existingBookings.find((booking) =>
     booking.tierId === tier.id && isActiveBooking(booking)
@@ -105,7 +135,17 @@ function renderTier(tier) {
         }, 'Log in to join waitlist')
     : null;
 
-  return el('article', { className: `tier-card${soldOut ? ' tier-card-sold-out' : ''}` }, [
+  tierCard = el('article', {
+    className: `tier-card${soldOut ? ' tier-card-sold-out' : ''}`,
+    on: {
+      focusin: () => tierCard.classList.add('tier-card-selected'),
+      click: (event) => {
+        if (!event.target.closest('button, input, a')) {
+          tierCard.classList.add('tier-card-selected');
+        }
+      },
+    },
+  }, [
     el('div', { className: 'tier-info' }, [
       el('h3', { className: 'tier-name' }, tier.name),
       el('p', { className: 'tier-price' }, formatMoney(tier.priceCents)),
@@ -118,12 +158,15 @@ function renderTier(tier) {
       remainingLabel,
       el('div', { className: 'quantity-control' }, [
         el('label', { for: quantityId, className: 'visually-hidden' }, `Quantity for ${tier.name}`),
+        decreaseButton,
         quantityInput,
+        increaseButton,
       ]),
       buyButton,
       waitlistAction,
     ]),
   ]);
+  return tierCard;
 }
 
 async function joinTierWaitlist(tier, button) {
@@ -238,12 +281,15 @@ function renderEvent(event) {
   meta.textContent = `${formatDate(event.startsAt)}  ·  ${event.city}`;
   venue.textContent = event.venue;
   description.textContent = `Join the ${event.city} community at ${event.venue} for a live experience worth showing up for.`;
-  art.className = `event-art ${eventArtClass(event.city)}`;
-  art.replaceChildren();
-  art.append(
-    el('span', { className: 'event-art-city', 'aria-hidden': 'true' }, event.city.toUpperCase()),
-    el('span', { className: 'event-art-symbol', 'aria-hidden': 'true' }, '✳'),
-  );
+  const image = el('img', {
+    src: eventImageUrl(event, 1600),
+    alt: eventImageAlt(event),
+    loading: 'lazy',
+    width: 1600,
+    height: 900,
+  });
+  attachEventImageFallback(image, event);
+  art.replaceChildren(image);
   availability.textContent = event.availableSeats > 0
     ? `${event.availableSeats} ${event.availableSeats === 1 ? 'seat' : 'seats'} still available`
     : 'All tickets are sold out';

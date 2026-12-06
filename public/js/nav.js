@@ -8,11 +8,10 @@ export function renderNav() {
   }
 
   const session = getSession();
-  const links = [
-    el('a', { className: 'nav-link', href: '/' }, 'Events'),
-  ];
+  const links = [el('a', { className: 'nav-link', href: '/' }, 'Events')];
+  let loginLink = null;
   if (!session) {
-    links.push(el('a', { className: 'nav-link', href: '/login.html' }, 'Log in'));
+    loginLink = el('a', { className: 'nav-link nav-login', href: '/login.html' }, 'Log in');
   } else {
     if (session.user.role === 'attendee') {
       links.push(el('a', { className: 'nav-link', href: '/tickets.html' }, 'My tickets'));
@@ -37,5 +36,25 @@ export function renderNav() {
     }, 'Log out'));
   }
 
-  nav.replaceChildren(...links);
+  const menuButton = el('button', {
+    className: 'nav-menu-toggle',
+    type: 'button',
+    'aria-expanded': 'false',
+    'aria-controls': 'nav-links',
+    'aria-label': 'Toggle navigation',
+    on: {
+      click: () => {
+        const isOpen = nav.classList.toggle('nav-open');
+        menuButton.setAttribute('aria-expanded', String(isOpen));
+      },
+    },
+  }, '☰');
+  const navItems = el('div', { id: 'nav-links', className: 'nav-items' }, links);
+  navItems.addEventListener('click', (event) => {
+    if (event.target.closest('a')) {
+      nav.classList.remove('nav-open');
+      menuButton.setAttribute('aria-expanded', 'false');
+    }
+  });
+  nav.replaceChildren(menuButton, navItems, loginLink);
 }

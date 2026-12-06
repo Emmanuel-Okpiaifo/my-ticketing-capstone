@@ -88,7 +88,7 @@ function bookingCard(booking) {
   if (booking.status === 'paid' || booking.status === 'checked_in') {
     details.push(el('div', {}, [
       el('dt', {}, 'Admission'),
-      el('dd', {}, `Admits ${booking.quantity} people`),
+      el('dd', { className: 'ticket-admission' }, `Admits ${booking.quantity} people`),
     ]));
   }
   if (booking.status === 'refunded') {
@@ -146,7 +146,11 @@ function bookingCard(booking) {
     ]));
   }
 
-  const statusText = booking.status === 'checked_in' ? 'Checked in' : booking.status;
+  const statusText = booking.status === 'checked_in'
+    ? 'Checked in'
+    : booking.status === 'paid'
+      ? 'PAID · VALID'
+      : booking.status;
   if (booking.status === 'checked_in' && booking.checkedInAt) {
     details.push(el('div', {}, [
       el('dt', {}, 'Checked in'),
@@ -154,7 +158,7 @@ function bookingCard(booking) {
     ]));
   }
 
-  const card = el('article', { className: 'booking-card' }, [
+  const card = el('article', { className: `booking-card booking-card-${booking.status}` }, [
     el('div', { className: 'booking-heading' }, [
       el('div', {}, [
         el('p', { className: 'eyebrow' }, 'YOUR BOOKING'),

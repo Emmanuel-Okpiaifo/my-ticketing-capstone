@@ -271,7 +271,7 @@ test('all static, API, and error responses include restrictive security headers'
     const policy = response.headers['content-security-policy'];
     assert.equal(
       policy,
-      "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+      "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://ik.imagekit.io; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
     );
     assert.doesNotMatch(policy, /unsafe-inline/);
     assert.equal(response.headers['x-content-type-options'], 'nosniff');

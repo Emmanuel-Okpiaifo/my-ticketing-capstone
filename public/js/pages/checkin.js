@@ -56,15 +56,17 @@ if (!session) {
         eventId: form.elements.eventId.value.trim(),
         code: form.elements.code.value.trim(),
       });
-      result.className = 'status-message success-message checkin-result';
+      result.className = 'status-message success-message checkin-result checkin-result-admit';
       result.replaceChildren(
+        el('span', { className: 'checkin-result-mark', 'aria-hidden': 'true' }, '✓'),
         el('h2', {}, 'Admit'),
         el('p', {}, `Admits ${admission.quantity} people`),
         el('p', {}, `${admission.quantity} × ${admission.tierName}`),
         el('p', {}, `Booking ${admission.reference}`),
       );
     } catch (error) {
-      result.className = 'status-message error-message checkin-result';
+      const alreadyUsed = error.code === 'ALREADY_CHECKED_IN';
+      result.className = `status-message ${alreadyUsed ? 'checkin-result-used' : 'error-message'} checkin-result ${alreadyUsed ? 'checkin-result-used' : 'checkin-result-denied'}`;
       const reasons = {
         INVALID_TICKET: 'Not a valid ticket. It was edited or made up.',
         ALREADY_CHECKED_IN: 'Already used.',
@@ -74,6 +76,7 @@ if (!session) {
         RATE_LIMITED: 'Too many scans. Wait a moment.',
       };
       result.replaceChildren(
+        ...(alreadyUsed ? [el('span', { className: 'checkin-result-mark', 'aria-hidden': 'true' }, '✓')] : []),
         el('h2', {}, 'Do not admit'),
         el('p', {}, reasons[error.code] ?? error.message),
       );

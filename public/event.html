@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#111312">
+    <meta name="theme-color" content="#0B3D2E">
     <meta name="description" content="Event details and ticket checkout.">
     <title>Event — Gather</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -23,7 +23,7 @@
       <p id="event-error" class="status-message error-message" role="alert" hidden></p>
       <div id="event-content" hidden>
         <section class="event-hero">
-          <div id="event-art" class="event-art" aria-hidden="true"></div>
+          <div id="event-art" class="event-art"></div>
           <div class="event-hero-copy">
             <p id="event-meta" class="eyebrow"></p>
             <h1 id="event-title" class="event-title"></h1>
@@ -44,6 +44,10 @@
             </div>
             <p class="section-aside">The best seat is<br>the one you're in.</p>
           </div>
+          <aside class="waitlist-panel">
+            <p class="eyebrow"><span class="eyebrow-line"></span> WHEN THE ROOM IS FULL</p>
+            <p>Sold out? Join the waitlist on a ticket tier and we’ll let you know if a seat opens.</p>
+          </aside>
           <div id="tier-list" class="tier-list"></div>
           <p id="booking-error" class="status-message error-message" role="alert" hidden></p>
           <p id="booking-status" class="status-message success-message" role="status" hidden></p>
@@ -83,6 +87,7 @@
     <footer class="site-footer">
       <a class="brand footer-brand" href="/"><span class="brand-mark" aria-hidden="true">g</span>gather<span class="brand-period">.</span></a>
       <p>Less scrolling. More stories.</p>
+      <a class="footer-photo-credits" href="/#photo-credits">Photo credits</a>
       <span>MADE FOR SHOWING UP <span class="accent-text">✳</span></span>
     </footer>
   </body>

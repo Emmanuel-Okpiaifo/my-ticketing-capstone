@@ -158,3 +158,15 @@
 **What I decided:** I changed the sign-up plan from attendee-only to keeping all three roles. Organizer access is limited to events they own, and staff access depends on an organizer assigning them to an event.
 
 **What I verified:** `npm test`: 105 passing, 0 failing. `git diff --check` was clean. In the browser, an unassigned staff signup showed the assignment message; an organizer created an event and assigned staff; and the check-in page displayed the organizer's event.
+
+## Afro-Modern Vibrant frontend redesign (6 December 2026)
+
+**Tool:** GitHub Copilot (VS Code, agent mode)
+
+**What I asked for:** Restyle every page to match the supplied Afro-Modern Vibrant reference, including the green/gold/cream palette, Kente and diamond patterns, responsive layouts, ticket and check-in states, and event photography served from ImageKit with local fallbacks. Keep the existing page hooks and strict CSP, change only the CSP image source, and add this redesign to the AI log.
+
+**What it produced:** Replaced the shared stylesheet; restyled the home, event, tickets, check-in, organizer, and login experiences; added responsive navigation, date filtering, event-image selection/fallbacks, and a photo-credits section. The organizer event and staff views now use styled tables, and ticket/check-in panels have the requested visual states.
+
+**What I verified:** `npm test`: 108 passing, 0 failing. `git diff --check` was clean. Browser checks at 360px, 768px, and 1280px showed one, two, and four event columns; the mobile menu opened; event details rendered their ticket tier; and local image fallbacks loaded after ImageKit returned 404s. No CSP refusal errors were observed.
+
+**CSP change:** Added `https://ik.imagekit.io` only to `img-src` in `src/http/securityHeaders.js` and updated its exact assertion in `test/checkin.test.js`. All other CSP directives remain unchanged.

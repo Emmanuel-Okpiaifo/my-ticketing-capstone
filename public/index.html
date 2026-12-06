@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#111312">
+    <meta name="theme-color" content="#0B3D2E">
     <meta name="description" content="Find your next unforgettable live event.">
     <title>Gather — Event Ticketing for live moments</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -21,30 +21,20 @@
       <section class="hero">
         <div class="hero-copy">
           <p class="eyebrow"><span class="eyebrow-line"></span> MAKE ROOM FOR A GOOD TIME</p>
-          <h1>Life happens<br>when you <span class="accent-text">show up.</span></h1>
+          <h1>Find your <span class="accent-text">people.</span></h1>
           <p class="hero-description">The music, the ideas, the people you haven't met yet. Find the moments worth leaving home for.</p>
+          <p class="hero-city-label">Good things are happening in</p>
+          <div class="city-chips" aria-label="Popular cities">
+            <button type="button" data-city-filter="Lagos">Lagos</button>
+            <button type="button" data-city-filter="Abuja">Abuja</button>
+            <button type="button" data-city-filter="Port Harcourt">Port Harcourt</button>
+            <button type="button" data-city-filter="Ibadan">Ibadan</button>
+          </div>
           <a class="text-link" href="#events">Explore what’s on <span aria-hidden="true">↓</span></a>
         </div>
-        <div class="hero-art" aria-label="Abstract illustration of a live event">
-          <div class="art-orbit orbit-one"></div>
-          <div class="art-orbit orbit-two"></div>
-          <div class="art-sun"></div>
-          <div class="art-stage"><span>LIVE<br>TOGETHER</span></div>
-          <div class="art-stamp">GOOD<br>THINGS<br>HAPPEN<br>IN PERSON</div>
-          <div class="art-caption"><span class="live-dot" aria-hidden="true"></span> YOUR NEXT STORY STARTS HERE</div>
-        </div>
-        <div class="hero-index" aria-hidden="true">01 / 04</div>
       </section>
 
       <section class="discovery-section" id="events" aria-labelledby="events-title">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow"><span class="eyebrow-line"></span> THE GOOD STUFF</p>
-            <h2 id="events-title">Find your <span class="accent-text">next thing.</span></h2>
-          </div>
-          <p class="section-aside">Curated for the curious.<br>Made for being there.</p>
-        </div>
-
         <form class="filter-panel" id="event-filters">
           <div class="filter-field search-field">
             <label for="search-query">Search events</label>
@@ -64,11 +54,16 @@
               <option value="Enugu">Enugu</option>
             </select>
           </div>
-          <div class="filter-field">
+          <div class="filter-field date-filter">
+            <label for="date-filter">Date</label>
+            <input id="date-filter" name="from" type="date">
+          </div>
+          <button class="button button-search" type="submit">Search <span aria-hidden="true">↗</span></button>
+          <div class="filter-field search-extra">
             <label for="max-price">Max price <span class="label-muted">(₦)</span></label>
             <input id="max-price" name="maxPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Any price">
           </div>
-          <div class="filter-field">
+          <div class="filter-field search-extra">
             <label for="sort-order">Sort by</label>
             <select id="sort-order" name="sort">
               <option value="date">Soonest</option>
@@ -76,12 +71,20 @@
               <option value="availability">Most available</option>
             </select>
           </div>
-          <label class="availability-toggle" for="only-available">
+          <label class="availability-toggle search-extra" for="only-available">
             <input id="only-available" name="onlyAvailable" type="checkbox">
             <span class="toggle-track" aria-hidden="true"></span>
             <span>Available only</span>
           </label>
         </form>
+
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-line"></span> THE GOOD STUFF</p>
+            <h2 id="events-title">Upcoming <span class="accent-text">events.</span></h2>
+          </div>
+          <p class="section-aside">Curated for the curious.<br>Made for being there.</p>
+        </div>
 
         <div class="results-bar">
           <p id="results-count" class="results-count">Looking for good things…</p>
@@ -94,9 +97,35 @@
       </section>
     </main>
 
+    <section id="photo-credits" class="photo-credits" aria-labelledby="photo-credits-title">
+      <div class="photo-credits-inner">
+        <p class="eyebrow"><span class="eyebrow-line"></span> GOOD WORK, GOOD CREDIT</p>
+        <h2 id="photo-credits-title">Photo credits</h2>
+        <p>Event photos are illustrative; the people shown are not Gather attendees.</p>
+        <div class="credits-table-wrap">
+          <table class="credits-table">
+            <thead><tr><th>Photo</th><th>Photographer / source</th><th>Licence / source page</th></tr></thead>
+            <tbody>
+              <tr><td>tech.jpg</td><td>TechCabal (photographer not named)</td><td><a href="https://techcabal.com/2026/11/02/moonshot-2026-recap/">TechCabal recap; used with credit for this non-commercial student project</a></td></tr>
+              <tr><td>jazz.jpg</td><td>JCPBFerreira</td><td><a href="https://commons.wikimedia.org/wiki/File:Jazz_in_Cape_Town_-_1.jpg">CC BY-SA 4.0</a></td></tr>
+              <tr><td>books.jpg</td><td>Zeal Creative Studios</td><td><a href="https://www.pexels.com/sk-sk/photo/africanka-citajuca-knihy-v-ghanskej-kniznici-31245745/">Pexels License</a></td></tr>
+              <tr><td>concert.jpg</td><td>Les Taylor (@les_photograph)</td><td><a href="https://unsplash.com/photos/a-black-woman-sings-into-a-microphone-on-stage-kdw8rHPGXsc">Unsplash License</a></td></tr>
+              <tr><td>festival.jpg</td><td>Skylight Views</td><td><a href="https://www.pexels.com/photo/joyful-african-dance-celebration-outdoors-34735518/">Pexels License</a></td></tr>
+              <tr><td>conference.jpg</td><td>mk_photoz</td><td><a href="https://www.pexels.com/photo/40089946/">Pexels License</a></td></tr>
+              <tr><td>art.jpg</td><td>Abdullahi Santuraki</td><td><a href="https://www.pexels.com/photo/vibrant-nigerian-art-and-craft-scene-outdoors-33337887/">Pexels License</a></td></tr>
+              <tr><td>general.jpg</td><td>Momento visuals</td><td><a href="https://www.pexels.com/photo/joyful-african-celebration-at-cultural-event-37118591/">Pexels License</a></td></tr>
+              <tr><td>hero.jpg</td><td>Skylight Views</td><td><a href="https://www.pexels.com/photo/vibrant-african-cultural-dance-celebration-outdoors-34728322/">Pexels License</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="credits-license-links">Licences: <a href="https://www.pexels.com/license/">Pexels</a> and <a href="https://unsplash.com/license">Unsplash</a>.</p>
+      </div>
+    </section>
+
     <footer class="site-footer">
       <a class="brand footer-brand" href="/"><span class="brand-mark" aria-hidden="true">g</span>gather<span class="brand-period">.</span></a>
       <p>Less scrolling. More stories.</p>
+      <a class="footer-photo-credits" href="/#photo-credits">Photo credits</a>
       <span>MADE FOR SHOWING UP <span class="accent-text">✳</span></span>
     </footer>
   </body>
