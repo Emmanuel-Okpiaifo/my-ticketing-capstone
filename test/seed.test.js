@@ -31,7 +31,10 @@ test('seed assigns the demo staff account to each seed event, including an exist
       const database = openDatabase(databasePath);
       try {
         const repository = createSQLiteRepository(database);
-        assert.equal((await repository.listEventsForStaff('seed-staff')).length, 3);
+        assert.equal((await repository.listEventsForStaff('seed-staff')).length, 11);
+        const events = await repository.listEvents();
+        assert.equal(events.length, 11);
+        assert.ok(events.every((event) => event.description.trim().length > 40));
       } finally {
         closeDatabase(database);
       }

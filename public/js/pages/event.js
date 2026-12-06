@@ -9,7 +9,8 @@ import { paymentTokenForCardNumber } from '../mockApi.js';
 import { getSession } from '../session.js';
 import { renderNav } from '../nav.js';
 import { attachEventImageFallback, eventImageAlt, eventImageUrl } from '../eventImages.js';
-import { el, formatCountdown, formatDate, formatMoney } from '../ui.js';
+import { attachSavedDemoCardPicker, numberForSavedDemoCard, saveDemoCardToken } from '../savedDemoCards.js';
+import { animateEntrance, el, formatCountdown, formatDate, formatMoney, showToast } from '../ui.js';
 
 const loading = document.querySelector('#event-loading');
 const errorMessage = document.querySelector('#event-error');
@@ -18,6 +19,9 @@ const title = document.querySelector('#event-title');
 const meta = document.querySelector('#event-meta');
 const venue = document.querySelector('#event-venue');
 const description = document.querySelector('#event-description');
+const detailDate = document.querySelector('#event-detail-date');
+const detailLocation = document.querySelector('#event-detail-location');
+const detailTiers = document.querySelector('#event-detail-tiers');
 const art = document.querySelector('#event-art');
 const availability = document.querySelector('#event-availability');
 const startingPrice = document.querySelector('#event-starting-price');
@@ -34,6 +38,21 @@ const paymentForm = document.querySelector('#payment-form');
 const paymentError = document.querySelector('#payment-error');
 const paymentSuccess = document.querySelector('#payment-success');
 const payButton = document.querySelector('#pay-button');
+const cardholderInput = document.querySelector('#cardholder');
+const cardNumberInput = document.querySelector('#card-number');
+const cardPreviewNumber = document.querySelector('#card-preview-number');
+const cardPreviewName = document.querySelector('#card-preview-name');
+const paymentCardFields = document.querySelector('#payment-card-fields');
+const savedDemoCards = document.querySelector('#saved-demo-cards');
+const saveDemoCardCheckbox = document.querySelector('#save-demo-card');
+const demoCardSaveStatus = document.querySelector('#demo-card-save-status');
+const processingDialog = document.querySelector('#payment-processing');
+const resultDialog = document.querySelector('#payment-result-dialog');
+const resultIcon = document.querySelector('#payment-result-icon');
+const resultTitle = document.querySelector('#payment-result-title');
+const resultMessage = document.querySelector('#payment-result-message');
+const resultTicketsLink = document.querySelector('#payment-result-tickets');
+const closeResultButton = document.querySelector('#close-payment-result');
 
 let activeBooking = null;
 let countdownTimer = null;
@@ -42,9 +61,62 @@ let bookingLookupFailed = false;
 
 renderNav();
 
+function updateCardPreview() {
+  const digits = cardNumberInput.value.replace(/\D/g, '');
+  const lastFour = digits.slice(-4);
+  cardPreviewNumber.textContent = lastFour
+    ? `••••  ••••  ••••  ${lastFour}`
+    : '••••  ••••  ••••  ••••';
+  cardPreviewName.textContent = cardholderInput.value.trim().toLocaleUpperCase() || 'CARDHOLDER NAME';
+}
+
+function showPaymentResult(success, messageText, reference = '') {
+  resultDialog.className = `payment-dialog payment-result-dialog payment-result-${success ? 'success' : 'declined'}`;
+  resultIcon.textContent = success ? '✓' : '!';
+  resultTitle.textContent = success ? 'Payment approved' : 'Payment not approved';
+  resultMessage.textContent = messageText;
+  resultTicketsLink.hidden = !success;
+  if (success) {
+    resultTicketsLink.href = '/tickets.html';
+    resultMessage.textContent = `${messageText} Reference ${reference}.`;
+  }
+  resultDialog.showModal();
+}
+
+function setPayButtonLabel() {
+  const amount = activeBooking ? formatMoney(activeBooking.totalCents) : '';
+  payButton.replaceChildren(
+    document.createTextNode(amount ? `Pay ${amount} with GatherPay ` : 'Pay with GatherPay '),
+    el('span', { 'aria-hidden': 'true' }, '↗'),
+  );
+}
+
+attachSavedDemoCardPicker(
+  paymentCardFields,
+  savedDemoCards,
+  [cardholderInput, cardNumberInput],
+  (card) => {
+    const number = numberForSavedDemoCard(card.token);
+    if (!number) {
+      throw new Error('That saved GatherPay test card is unavailable.');
+    }
+    cardNumberInput.value = number.replace(/(\d{4})(?=\d)/g, '$1 ');
+    updateCardPreview();
+  },
+);
+
+cardNumberInput.addEventListener('input', () => {
+  cardNumberInput.value = cardNumberInput.value.replace(/\D/g, '').slice(0, 16)
+    .replace(/(\d{4})(?=\d)/g, '$1 ');
+  updateCardPreview();
+});
+cardholderInput.addEventListener('input', updateCardPreview);
+closeResultButton.addEventListener('click', () => resultDialog.close());
+
 function message(element, value) {
   element.textContent = value;
   element.hidden = false;
+  showToast(value, element.classList.contains('error-message') ? 'error' : 'success');
 }
 
 function clearMessage(element) {
@@ -71,6 +143,30 @@ function renderTier(tier) {
     disabled: soldOut,
     'aria-describedby': `${quantityId}-help`,
   });
+  const quantitySummary = el('span', {}, '');
+  const quantityTotal = el('strong', {}, '');
+  const selectionTotal = el('p', {
+    className: 'tier-selection-total',
+    'aria-live': 'polite',
+  }, [quantitySummary, quantityTotal]);
+  function updateSelectionTotal() {
+    const quantity = Number(quantityInput.value);
+    const maxQuantity = Math.min(10, tier.remaining);
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > maxQuantity) {
+      quantitySummary.textContent = soldOut
+        ? 'No tickets available'
+        : maxQuantity === 1
+          ? 'Choose 1 ticket'
+          : `Choose 1–${maxQuantity} tickets`;
+      quantityTotal.textContent = '—';
+      return;
+    }
+
+    quantitySummary.textContent = `${quantity} ${quantity === 1 ? 'ticket' : 'tickets'} selected`;
+    quantityTotal.textContent = formatMoney(tier.priceCents * quantity);
+  }
+  quantityInput.addEventListener('input', updateSelectionTotal);
+  updateSelectionTotal();
   const decreaseButton = el('button', {
     className: 'quantity-stepper',
     type: 'button',
@@ -153,6 +249,7 @@ function renderTier(tier) {
         soldOut
           ? bookingStatus ?? 'This ticket type is no longer available.'
           : `Up to ${Math.min(10, tier.remaining)} ${tier.remaining === 1 ? 'ticket' : 'tickets'} per booking.`),
+      selectionTotal,
     ]),
     el('div', { className: 'tier-actions' }, [
       remainingLabel,
@@ -226,6 +323,7 @@ async function bookTier(tier, quantityInput, button) {
   try {
     activeBooking = await createBooking({ tierId: tier.id, quantity });
     existingBookings.push(activeBooking);
+    setPayButtonLabel();
     message(bookingStatus, 'Your seats are held. Complete checkout before the timer ends.');
     bookingSummary.textContent =
       `${quantity} × ${tier.name} · ${formatMoney(activeBooking.totalCents)} total`;
@@ -280,7 +378,10 @@ function renderEvent(event) {
   title.textContent = event.title;
   meta.textContent = `${formatDate(event.startsAt)}  ·  ${event.city}`;
   venue.textContent = event.venue;
-  description.textContent = `Join the ${event.city} community at ${event.venue} for a live experience worth showing up for.`;
+  description.textContent = event.description || `Discover ${event.title} in ${event.city}, at ${event.venue}.`;
+  detailDate.textContent = formatDate(event.startsAt);
+  detailLocation.textContent = `${event.venue}, ${event.city}`;
+  detailTiers.textContent = event.tiers.map((tier) => tier.name).join(' · ') || 'Ticket details coming soon';
   const image = el('img', {
     src: eventImageUrl(event, 1600),
     alt: eventImageAlt(event),
@@ -321,6 +422,7 @@ async function loadEvent() {
     renderEvent(event);
     loading.hidden = true;
     content.hidden = false;
+    animateEntrance(content);
   } catch (error) {
     loading.hidden = true;
     message(errorMessage, error.message || 'This event could not be loaded.');
@@ -343,24 +445,54 @@ paymentForm.addEventListener('submit', async (event) => {
 
   let token;
   try {
-    token = paymentTokenForCardNumber(document.querySelector('#card-number').value);
+    token = paymentTokenForCardNumber(cardNumberInput.value);
   } catch (error) {
     message(paymentError, error.message);
     return;
   }
 
+  if (saveDemoCardCheckbox.checked) {
+    try {
+      saveDemoCardToken(token);
+      demoCardSaveStatus.textContent = 'Saved this GatherPay test card on this device. Raw card details are not stored.';
+      demoCardSaveStatus.hidden = false;
+    } catch (error) {
+      saveDemoCardCheckbox.checked = false;
+      demoCardSaveStatus.textContent = error.message || 'The test card could not be saved.';
+      demoCardSaveStatus.hidden = false;
+    }
+  } else {
+    demoCardSaveStatus.textContent = '';
+    demoCardSaveStatus.hidden = true;
+  }
+
   payButton.disabled = true;
-  payButton.textContent = 'Processing payment…';
+  payButton.textContent = 'Processing with GatherPay…';
+  savedDemoCards.hidden = true;
+  processingDialog.showModal();
   try {
-    const booking = await pay(activeBooking.reference, token);
+    const paymentRequest = pay(activeBooking.reference, token)
+      .then((booking) => ({ booking }), (error) => ({ error }));
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    const result = await paymentRequest;
+    processingDialog.close();
+    if (result.error) {
+      throw result.error;
+    }
+    const booking = result.booking;
     existingBookings = existingBookings.map((existing) =>
       existing.reference === booking.reference ? booking : existing
     );
     paymentSuccess.replaceChildren(
-      document.createTextNode(`Payment complete. Your booking reference is ${booking.reference}. `),
+      document.createTextNode(`GatherPay demo payment approved; no real charge was made. Booking reference ${booking.reference}. `),
       el('a', { href: '/tickets.html' }, 'View my tickets'),
     );
     paymentSuccess.hidden = false;
+    showPaymentResult(
+      true,
+      'Your GatherPay demo test payment was approved. No real charge was made.',
+      booking.reference,
+    );
     paymentForm.hidden = true;
     if (countdownTimer !== null) {
       clearInterval(countdownTimer);
@@ -368,13 +500,18 @@ paymentForm.addEventListener('submit', async (event) => {
     }
     countdown.textContent = 'Paid';
   } catch (error) {
-    message(paymentError, error.message || 'Payment could not be completed. Try again.');
+    const declined = error.code === 'PAYMENT_DECLINED';
+    const resultText = declined
+      ? 'The GatherPay decline test card was declined. No real charge was made.'
+      : `GatherPay demo checkout could not complete this test payment. ${error.message || 'Please try again.'}`;
+    message(paymentError, resultText);
+    showPaymentResult(false, resultText);
   } finally {
+    if (processingDialog.open) {
+      processingDialog.close();
+    }
     payButton.disabled = false;
-    payButton.replaceChildren(
-      document.createTextNode('Pay securely '),
-      el('span', { 'aria-hidden': 'true' }, '↗'),
-    );
+    setPayButtonLabel();
   }
 });
 

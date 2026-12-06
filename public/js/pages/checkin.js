@@ -1,7 +1,7 @@
 import { checkInTicket, listMyAssignedEvents, listMyEvents } from '../api.js';
 import { renderNav } from '../nav.js';
 import { getSession } from '../session.js';
-import { el, formatDate } from '../ui.js';
+import { animateEntrance, el, formatDate } from '../ui.js';
 
 renderNav();
 
@@ -87,6 +87,7 @@ if (!session) {
       codeInput.value = '';
       codeInput.focus();
       result.hidden = false;
+      animateEntrance(result);
       submit.disabled = false;
     }
   });

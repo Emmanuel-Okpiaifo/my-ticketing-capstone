@@ -22,6 +22,7 @@ function loadEvent(database, row) {
     name: row.title,
     city: row.city,
     venue: row.venue,
+    description: row.description ?? '',
     date: row.starts_at,
     published: row.published === 1,
     organizerId: row.organizer_id,
@@ -92,7 +93,7 @@ export function createSQLiteRepository(database) {
   }
 
   const findEvent = database.prepare(
-    'SELECT id, organizer_id, title, city, venue, starts_at, published FROM events WHERE id = ?',
+    'SELECT id, organizer_id, title, city, venue, description, starts_at, published FROM events WHERE id = ?',
   );
 
   return {
@@ -123,13 +124,14 @@ export function createSQLiteRepository(database) {
 
     async saveEvent(event) {
       database.prepare(`
-        INSERT INTO events (id, organizer_id, title, city, venue, starts_at, published)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO events (id, organizer_id, title, city, venue, description, starts_at, published)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           organizer_id = excluded.organizer_id,
           title = excluded.title,
           city = excluded.city,
           venue = excluded.venue,
+          description = excluded.description,
           starts_at = excluded.starts_at,
           published = excluded.published
       `).run(
@@ -138,6 +140,7 @@ export function createSQLiteRepository(database) {
         event.title,
         event.city,
         event.venue,
+        event.description ?? '',
         event.date,
         event.published ? 1 : 0,
       );
@@ -163,7 +166,7 @@ export function createSQLiteRepository(database) {
 
     async listEvents() {
       const rows = database.prepare(
-        'SELECT id, organizer_id, title, city, venue, starts_at, published FROM events',
+        'SELECT id, organizer_id, title, city, venue, description, starts_at, published FROM events',
       ).all();
       return rows.map((row) => loadEvent(database, row));
     },
@@ -200,7 +203,7 @@ export function createSQLiteRepository(database) {
 
     async listEventsForStaff(staffUserId) {
       const rows = database.prepare(`
-        SELECT e.id, e.organizer_id, e.title, e.city, e.venue, e.starts_at, e.published
+        SELECT e.id, e.organizer_id, e.title, e.city, e.venue, e.description, e.starts_at, e.published
         FROM events e
         JOIN event_staff es ON es.event_id = e.id
         WHERE es.staff_user_id = ?

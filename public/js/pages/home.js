@@ -1,7 +1,7 @@
 import { listEvents } from '../api.js';
 import { renderNav } from '../nav.js';
 import { attachEventImageFallback, eventImageAlt, eventImageUrl } from '../eventImages.js';
-import { el, formatDate, formatMoney } from '../ui.js';
+import { el, formatDate, formatMoney, showToast } from '../ui.js';
 
 const form = document.querySelector('#event-filters');
 const eventList = document.querySelector('#event-list');
@@ -124,7 +124,11 @@ async function loadEvents() {
     if (thisRequest !== requestVersion) return;
     eventList.replaceChildren();
     resultsCount.textContent = 'Events could not be loaded';
-    showError(error.message || 'Something went wrong while loading events.');
+    const text = error.message || 'Something went wrong while loading events.';
+    showError(text);
+    if (error.code !== 'VALIDATION') {
+      showToast(text, 'error');
+    }
   }
 }
 

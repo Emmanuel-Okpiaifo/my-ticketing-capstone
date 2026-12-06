@@ -1,3 +1,5 @@
+let toastRegion;
+
 export function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(props)) {
@@ -26,6 +28,73 @@ export function el(tag, props = {}, children = []) {
     node.append(child instanceof Node ? child : document.createTextNode(String(child)));
   }
   return node;
+}
+
+export function animateEntrance(element) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return;
+  }
+  element.classList.remove('animate-enter');
+  void element.offsetWidth;
+  element.classList.add('animate-enter');
+}
+
+export function showToast(message, type = 'success') {
+  if (typeof message !== 'string' || message.trim() === '') {
+    throw new TypeError('A toast message is required.');
+  }
+  if (type !== 'success' && type !== 'error') {
+    throw new TypeError('Toast type must be success or error.');
+  }
+
+  if (!toastRegion || !document.body.contains(toastRegion)) {
+    toastRegion = el('div', {
+      className: 'toast-region',
+      role: 'region',
+      'aria-label': 'Notifications',
+      'aria-live': 'off',
+    });
+    document.body.append(toastRegion);
+  }
+
+  let dismissTimer;
+  let exiting = false;
+  const dismiss = () => {
+    if (exiting) return;
+    exiting = true;
+    clearTimeout(dismissTimer);
+    toast.classList.add('toast-exit');
+    setTimeout(() => toast.remove(), 180);
+  };
+  const isError = type === 'error';
+  const toast = el('div', {
+    className: `toast toast-${type}`,
+    role: isError ? 'alert' : 'status',
+    'aria-live': isError ? 'assertive' : 'polite',
+    'aria-atomic': 'true',
+  }, [
+    el('span', { className: 'toast-icon', 'aria-hidden': 'true' }, isError ? '!' : '✓'),
+    el('p', { className: 'toast-message' }, message),
+    el('button', {
+      className: 'toast-dismiss',
+      type: 'button',
+      'aria-label': 'Dismiss notification',
+      on: { click: dismiss },
+    }, '×'),
+  ]);
+  const pauseDismissal = () => clearTimeout(dismissTimer);
+  const resumeDismissal = () => {
+    clearTimeout(dismissTimer);
+    dismissTimer = setTimeout(dismiss, isError ? 8000 : 5500);
+  };
+  toast.addEventListener('mouseenter', pauseDismissal);
+  toast.addEventListener('mouseleave', resumeDismissal);
+  toast.addEventListener('focusin', pauseDismissal);
+  toast.addEventListener('focusout', (event) => {
+    if (!toast.contains(event.relatedTarget)) resumeDismissal();
+  });
+  toastRegion.append(toast);
+  resumeDismissal();
 }
 
 export function formatMoney(priceCents) {
@@ -64,15 +133,4 @@ export function formatCountdown(holdUntil, now = Date.now()) {
   const minutes = Math.floor(secondsLeft / 60);
   const seconds = secondsLeft % 60;
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-}
-
-export function eventArtClass(city) {
-  const classes = {
-    Abuja: 'event-art-blue',
-    Enugu: 'event-art-green',
-    Ibadan: 'event-art-lilac',
-    Lagos: 'event-art-orange',
-    'Port Harcourt': 'event-art-pink',
-  };
-  return classes[city] ?? 'event-art-green';
 }

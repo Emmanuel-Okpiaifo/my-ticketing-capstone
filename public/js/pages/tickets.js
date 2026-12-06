@@ -9,8 +9,9 @@ import {
 import { drawQr } from '../qr.js';
 import { renderNav } from '../nav.js';
 import { getSession } from '../session.js';
-import { el, formatCountdown, formatDate, formatMoney } from '../ui.js';
+import { animateEntrance, el, formatCountdown, formatDate, formatMoney, showToast } from '../ui.js';
 import { paymentTokenForCardNumber } from '../mockApi.js';
+import { attachSavedDemoCardPicker, numberForSavedDemoCard, saveDemoCardToken } from '../savedDemoCards.js';
 
 const loading = document.querySelector('#tickets-loading');
 const errorMessage = document.querySelector('#tickets-error');
@@ -36,6 +37,7 @@ renderNav();
 function showError(element, message) {
   element.textContent = message;
   element.hidden = false;
+  showToast(message, 'error');
 }
 
 function clearError(element) {
@@ -77,6 +79,57 @@ function updateCountdowns() {
   }
 }
 
+function createPaymentDialogs(booking) {
+  const processingDialog = el('dialog', {
+    className: 'payment-dialog payment-processing',
+    'aria-label': 'GatherPay demo payment processing',
+  }, [
+    el('span', { className: 'payment-spinner', 'aria-hidden': 'true' }),
+    el('h2', {}, 'Processing with GatherPay'),
+    el('p', {}, 'This demo uses test cards only. No real charge is being made.'),
+  ]);
+  const resultTitleId = `ticket-payment-result-title-${booking.id}`;
+  const resultMessageId = `ticket-payment-result-message-${booking.id}`;
+  const resultIcon = el('span', { className: 'payment-result-icon', 'aria-hidden': 'true' });
+  const resultTitle = el('h2', { id: resultTitleId });
+  const resultMessage = el('p', { id: resultMessageId });
+  const resultDialog = el('dialog', {
+    className: 'payment-dialog payment-result-dialog',
+    'aria-labelledby': resultTitleId,
+    'aria-describedby': resultMessageId,
+  }, [
+    resultIcon,
+    resultTitle,
+    resultMessage,
+    el('a', { className: 'button button-primary', href: '/tickets.html#booking-list' }, 'View my tickets'),
+    el('button', {
+      className: 'button button-secondary',
+      type: 'button',
+      on: { click: () => resultDialog.close() },
+    }, 'Close'),
+  ]);
+
+  resultDialog.addEventListener('close', () => {
+    processingDialog.remove();
+    resultDialog.remove();
+  }, { once: true });
+  document.body.append(processingDialog, resultDialog);
+
+  return {
+    start() {
+      processingDialog.showModal();
+    },
+    finish(success, message) {
+      if (processingDialog.open) processingDialog.close();
+      resultDialog.classList.add(success ? 'payment-result-success' : 'payment-result-declined');
+      resultIcon.textContent = success ? '✓' : '!';
+      resultTitle.textContent = success ? 'Payment approved' : 'Payment not approved';
+      resultMessage.textContent = message;
+      resultDialog.showModal();
+    },
+  };
+}
+
 function bookingCard(booking) {
   const event = booking.event ?? {};
   const details = [
@@ -88,7 +141,8 @@ function bookingCard(booking) {
   if (booking.status === 'paid' || booking.status === 'checked_in') {
     details.push(el('div', {}, [
       el('dt', {}, 'Admission'),
-      el('dd', { className: 'ticket-admission' }, `Admits ${booking.quantity} people`),
+      el('dd', { className: 'ticket-admission' },
+        `Admits ${booking.quantity} ${booking.quantity === 1 ? 'person' : 'people'}`),
     ]));
   }
   if (booking.status === 'refunded') {
@@ -187,21 +241,74 @@ function bookingCard(booking) {
   if (booking.status === 'pending') {
     const cardholderId = `booking-cardholder-${booking.id}`;
     const cardNumberId = `booking-card-${booking.id}`;
+    const saveCardId = `save-demo-card-${booking.id}`;
+    const cardholder = el('input', {
+      id: cardholderId,
+      name: 'cardholder',
+      type: 'text',
+      autoComplete: 'cc-name',
+      required: true,
+    });
     const cardNumber = el('input', {
       id: cardNumberId,
       name: 'cardNumber',
       type: 'text',
       inputMode: 'numeric',
-      autoComplete: 'cc-number',
+      autoComplete: 'off',
       pattern: '[0-9 ]{16,23}',
+      maxLength: 19,
       placeholder: '4242 4242 4242 4242',
       required: true,
+    });
+    const savedCards = el('div', {
+      className: 'saved-demo-cards',
+      role: 'region',
+      'aria-label': 'Saved GatherPay demo cards',
+      hidden: true,
+    });
+    const saveCardCheckbox = el('input', {
+      id: saveCardId,
+      name: 'saveDemoCard',
+      type: 'checkbox',
+    });
+    const saveCardStatus = el('p', {
+      className: 'field-hint',
+      role: 'status',
+      hidden: true,
     });
     const payButton = el('button', {
       id: `pay-booking-${booking.id}`,
       className: 'button button-primary',
       type: 'submit',
-    }, 'Pay now');
+    }, `Pay ${formatMoney(booking.totalCents)} with GatherPay`);
+    const cardFields = el('div', { className: 'payment-card-fields' }, [
+      el('div', { className: 'filter-field' }, [
+        el('label', { for: cardholderId }, 'Name on card'),
+        cardholder,
+      ]),
+      el('div', { className: 'filter-field' }, [
+        el('label', { for: cardNumberId }, 'GatherPay test card number'),
+        cardNumber,
+        el('span', { className: 'field-hint' }, 'Approved: 4242 4242 4242 4242 · Declined: 4000 0000 0000 0002'),
+      ]),
+      savedCards,
+    ]);
+    attachSavedDemoCardPicker(
+      cardFields,
+      savedCards,
+      [cardholder, cardNumber],
+      (savedCard) => {
+        const number = numberForSavedDemoCard(savedCard.token);
+        if (!number) {
+          throw new Error('That saved GatherPay test card is unavailable.');
+        }
+        cardNumber.value = number.replace(/(\d{4})(?=\d)/g, '$1 ');
+      },
+    );
+    cardNumber.addEventListener('input', () => {
+      cardNumber.value = cardNumber.value.replace(/\D/g, '').slice(0, 16)
+        .replace(/(\d{4})(?=\d)/g, '$1 ');
+    });
     const paymentForm = el('form', {
       className: 'ticket-payment-form',
       on: {
@@ -215,34 +322,62 @@ function bookingCard(booking) {
             showError(actionError, error.message);
             return;
           }
+          if (saveCardCheckbox.checked) {
+            try {
+              saveDemoCardToken(paymentToken);
+              saveCardStatus.textContent = 'Saved this GatherPay test card on this device. Raw card details are not stored.';
+              saveCardStatus.hidden = false;
+            } catch (error) {
+              saveCardCheckbox.checked = false;
+              saveCardStatus.textContent = error.message || 'The test card could not be saved.';
+              saveCardStatus.hidden = false;
+            }
+          } else {
+            saveCardStatus.textContent = '';
+            saveCardStatus.hidden = true;
+          }
           payButton.disabled = true;
-          payButton.textContent = 'Processing…';
+          payButton.textContent = 'Processing with GatherPay…';
+          savedCards.hidden = true;
+          const dialogs = createPaymentDialogs(booking);
+          dialogs.start();
           try {
-            await pay(booking.reference, paymentToken);
+            const paymentRequest = pay(booking.reference, paymentToken)
+              .then((paidBooking) => ({ booking: paidBooking }), (error) => ({ error }));
+            await new Promise((resolve) => setTimeout(resolve, 700));
+            const result = await paymentRequest;
+            if (result.error) {
+              throw result.error;
+            }
+            dialogs.finish(true, 'Your GatherPay demo test payment was approved. No real charge was made.');
+            showToast('GatherPay demo payment approved. No real charge was made.');
             await loadBookings();
           } catch (error) {
-            showError(actionError, error.message || 'Payment could not be completed. Try again.');
+            const resultMessage = error.code === 'PAYMENT_DECLINED'
+              ? 'The GatherPay decline test card was declined. No real charge was made.'
+              : `GatherPay demo checkout could not complete this test payment. ${error.message || 'Please try again.'}`;
+            dialogs.finish(false, resultMessage);
+            showError(actionError, resultMessage);
+          } finally {
             payButton.disabled = false;
-            payButton.textContent = 'Pay now';
+            payButton.textContent = `Pay ${formatMoney(booking.totalCents)} with GatherPay`;
           }
         },
       },
     }, [
-      el('div', { className: 'filter-field' }, [
-        el('label', { for: cardholderId }, 'Name on card'),
-        el('input', {
-          id: cardholderId,
-          name: 'cardholder',
-          type: 'text',
-          autoComplete: 'cc-name',
-          required: true,
-        }),
+      el('div', { className: 'payment-heading' }, [
+        el('h3', {}, 'GatherPay checkout'),
+        el('span', { className: 'mock-badge' }, 'TEST MODE · NO CHARGE'),
       ]),
-      el('div', { className: 'filter-field' }, [
-        el('label', { for: cardNumberId }, 'Mock card number'),
-        cardNumber,
-        el('span', { className: 'field-hint' }, 'Success: 4242 4242 4242 4242 · Decline: 4000 0000 0000 0002'),
+      el('p', { className: 'payment-note' }, 'Use a GatherPay test card only. No real charge is made and raw card details are never saved.'),
+      cardFields,
+      el('label', { className: 'save-demo-card', for: saveCardId }, [
+        saveCardCheckbox,
+        el('span', {}, 'Save this test card on this device'),
       ]),
+      el('p', { className: 'demo-card-privacy-note' }, 'Only the test token and last four digits are saved. No card number or security code is stored.'),
+      saveCardStatus,
+      actionError,
       payButton,
     ]);
     actions.push(paymentForm);
@@ -260,7 +395,7 @@ function bookingCard(booking) {
         }, formatCountdown(booking.holdUntil)),
       ]));
     } else {
-      actions.push(el('p', { className: 'ticket-payment-note' }, 'Pay now to confirm your seats.'));
+      actions.push(el('p', { className: 'ticket-payment-note' }, 'Pay with GatherPay demo test cards to confirm your seats. No real charge is made.'));
     }
   }
 
@@ -345,7 +480,9 @@ function waitlistCard(entry) {
           acceptButton.disabled = true;
           try {
             await acceptOffer(entry.id);
-            window.location.reload();
+            showToast('Waitlist offer accepted. Your booking is ready to pay.');
+            await loadBookings();
+            await loadWaitlist();
           } catch (requestError) {
             const message = requestError.message || 'This offer could not be accepted.';
             await loadWaitlist();
@@ -385,6 +522,7 @@ async function loadBookings() {
       bookingList.replaceChildren(...bookings.map(bookingCard));
     }
     content.hidden = false;
+    animateEntrance(bookingList);
     updateCountdowns();
   } catch (error) {
     showError(errorMessage, error.message || 'Your bookings could not be loaded.');
@@ -406,6 +544,7 @@ async function loadWaitlist() {
     } else {
       waitlistList.replaceChildren(...entries.map(waitlistCard));
     }
+    animateEntrance(waitlistList);
     updateCountdowns();
   } catch (error) {
     showError(waitlistError, error.message || 'Your waitlists could not be loaded.');
@@ -421,6 +560,7 @@ confirmCancelButton.addEventListener('click', async () => {
   try {
     await cancelBooking(cancelReference);
     cancelDialog.close();
+    showToast('Booking cancelled.');
     await loadBookings();
     await loadWaitlist();
   } catch (error) {

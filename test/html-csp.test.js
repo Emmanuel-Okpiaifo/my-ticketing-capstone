@@ -55,5 +55,23 @@ test('public HTML and JavaScript comply with the CSP-safe markup rules', () => {
   const tickets = readFileSync(new URL('tickets.html', publicDirectory), 'utf8');
   assert.match(tickets, /<dialog\b[^>]*\bid="cancel-dialog"/i);
   const login = readFileSync(new URL('login.html', publicDirectory), 'utf8');
-  assert.match(login, /Staff accounts need an organizer to assign them to an event\./);
+  const signup = readFileSync(new URL('signup.html', publicDirectory), 'utf8');
+  assert.match(login, /\bid="login-form"/);
+  assert.doesNotMatch(login, /\bid="signup-form"/);
+  assert.match(login, /href="\/signup\.html"/);
+  assert.match(signup, /\bid="signup-form"/);
+  assert.doesNotMatch(signup, /\bid="login-form"/);
+  assert.match(signup, /Staff accounts need an organizer to assign them to an event\./);
+  assert.match(signup, /href="\/login\.html"/);
+  const event = readFileSync(new URL('event.html', publicDirectory), 'utf8');
+  assert.match(event, /<\/form>\s*<p id="payment-success"[^>]*role="status"/);
+});
+
+test('photo credits are collapsed in a native disclosure controlled by its title', () => {
+  const home = readFileSync(new URL('index.html', publicDirectory), 'utf8');
+  const disclosure = home.match(/<details\b(?=[^>]*\bid="photo-credits")[^>]*>([\s\S]*?)<\/details>/i);
+  assert.ok(disclosure, 'photo credits must use a details disclosure');
+  assert.doesNotMatch(disclosure[0].match(/^<details\b[^>]*>/i)[0], /\sopen(?:\s|=|>)/i);
+  assert.match(disclosure[1], /<summary\b[^>]*>[\s\S]*?Photo Credits[\s\S]*?<\/summary>/i);
+  assert.match(disclosure[1], /<table\b[\s\S]*?<\/table>/i);
 });

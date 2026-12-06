@@ -36,46 +36,59 @@
 
       <section class="discovery-section" id="events" aria-labelledby="events-title">
         <form class="filter-panel" id="event-filters">
-          <div class="filter-field search-field">
-            <label for="search-query">Search events</label>
-            <div class="input-wrap">
-              <span class="field-icon" aria-hidden="true">⌕</span>
-              <input id="search-query" name="q" type="search" placeholder="Artist, event or venue">
+          <div class="search-pill">
+            <div class="filter-field search-field search-pill-field">
+              <label for="search-query">Search</label>
+              <div class="input-wrap search-control">
+                <span class="search-icon-chip" aria-hidden="true">⌕</span>
+                <input id="search-query" name="q" type="search" placeholder="Search events, artists, venues">
+              </div>
             </div>
+            <div class="filter-field city-filter search-pill-field">
+              <label for="city-filter">City</label>
+              <div class="input-wrap search-control">
+                <span class="search-icon-chip" aria-hidden="true">⌖</span>
+                <select id="city-filter" name="city">
+                  <option value="">All cities</option>
+                  <option value="Lagos">Lagos</option>
+                  <option value="Abuja">Abuja</option>
+                  <option value="Port Harcourt">Port Harcourt</option>
+                  <option value="Ibadan">Ibadan</option>
+                  <option value="Enugu">Enugu</option>
+                </select>
+              </div>
+            </div>
+            <div class="filter-field date-filter search-pill-field">
+              <label for="date-filter">Date</label>
+              <div class="input-wrap search-control">
+                <span class="search-icon-chip" aria-hidden="true">▦</span>
+                <input id="date-filter" name="from" type="date">
+              </div>
+            </div>
+            <button class="button button-search" type="submit">Search <span aria-hidden="true">↗</span></button>
           </div>
-          <div class="filter-field">
-            <label for="city-filter">City</label>
-            <select id="city-filter" name="city">
-              <option value="">All cities</option>
-              <option value="Lagos">Lagos</option>
-              <option value="Abuja">Abuja</option>
-              <option value="Port Harcourt">Port Harcourt</option>
-              <option value="Ibadan">Ibadan</option>
-              <option value="Enugu">Enugu</option>
-            </select>
-          </div>
-          <div class="filter-field date-filter">
-            <label for="date-filter">Date</label>
-            <input id="date-filter" name="from" type="date">
-          </div>
-          <button class="button button-search" type="submit">Search <span aria-hidden="true">↗</span></button>
-          <div class="filter-field search-extra">
-            <label for="max-price">Max price <span class="label-muted">(₦)</span></label>
-            <input id="max-price" name="maxPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Any price">
-          </div>
-          <div class="filter-field search-extra">
-            <label for="sort-order">Sort by</label>
-            <select id="sort-order" name="sort">
-              <option value="date">Soonest</option>
-              <option value="price">Price: low to high</option>
-              <option value="availability">Most available</option>
-            </select>
-          </div>
-          <label class="availability-toggle search-extra" for="only-available">
-            <input id="only-available" name="onlyAvailable" type="checkbox">
-            <span class="toggle-track" aria-hidden="true"></span>
-            <span>Available only</span>
-          </label>
+          <details class="more-filters">
+            <summary><span>More filters</span><span class="more-filters-icon" aria-hidden="true">+</span></summary>
+            <div class="more-filter-fields">
+              <div class="filter-field search-extra">
+                <label for="max-price">Max price <span class="label-muted">(₦)</span></label>
+                <input id="max-price" name="maxPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Any price">
+              </div>
+              <div class="filter-field search-extra">
+                <label for="sort-order">Sort by</label>
+                <select id="sort-order" name="sort">
+                  <option value="date">Soonest</option>
+                  <option value="price">Price: low to high</option>
+                  <option value="availability">Most available</option>
+                </select>
+              </div>
+              <label class="availability-toggle search-extra" for="only-available">
+                <input id="only-available" name="onlyAvailable" type="checkbox">
+                <span class="toggle-track" aria-hidden="true"></span>
+                <span>Available only</span>
+              </label>
+            </div>
+          </details>
         </form>
 
         <div class="section-heading">
@@ -94,38 +107,85 @@
         <div id="event-list" class="event-grid" aria-live="polite">
           <p class="loading-message">Finding your next good time<span class="loading-dots" aria-hidden="true">…</span></p>
         </div>
+
+        <section class="showcase-sections" aria-label="A look at your Gather experience">
+          <div class="showcase-column">
+            <p class="eyebrow"><span class="eyebrow-line"></span> YOUR TICKET</p>
+            <h2>Your pass to the night</h2>
+            <article class="booking-card booking-card-paid showcase-ticket" aria-hidden="true">
+              <div class="booking-heading">
+                <div>
+                  <p class="eyebrow">GATHER</p>
+                  <h3 class="panel-title">Lagos Tech Meetup</h3>
+                </div>
+                <span class="booking-status booking-status-paid">PAID · VALID</span>
+              </div>
+              <dl class="booking-details">
+                <div><dt>Date</dt><dd>Sat, 14 Feb 2027</dd></div>
+                <div><dt>City</dt><dd>Lagos</dd></div>
+                <div><dt>Tier</dt><dd>General</dd></div>
+                <div><dt>Admission</dt><dd class="ticket-admission">Admits 2 people</dd></div>
+                <div class="ticket-code-detail">
+                  <dt>Ticket code</dt>
+                  <dd>
+                    <span class="ticket-qr showcase-qr"></span>
+                    <span class="ticket-code-input">GTH-7F3K-92QX</span>
+                  </dd>
+                </div>
+              </dl>
+            </article>
+          </div>
+          <div class="showcase-column">
+            <p class="eyebrow"><span class="eyebrow-line"></span> CHECK-IN</p>
+            <h2>Green means go</h2>
+            <div class="status-message success-message checkin-result checkin-result-admit showcase-admit" aria-hidden="true">
+              <div class="showcase-result-heading"><span>Lagos Tech Meetup</span><span>Door A</span></div>
+              <div class="showcase-admit-content">
+                <span class="checkin-result-mark">✓</span>
+                <div><h2>Admit</h2><p>2 × General</p></div>
+              </div>
+              <p class="booking-reference">GTH-7F3K-92QX</p>
+            </div>
+          </div>
+        </section>
       </section>
     </main>
 
-    <section id="photo-credits" class="photo-credits" aria-labelledby="photo-credits-title">
-      <div class="photo-credits-inner">
-        <p class="eyebrow"><span class="eyebrow-line"></span> GOOD WORK, GOOD CREDIT</p>
-        <h2 id="photo-credits-title">Photo credits</h2>
-        <p>Event photos are illustrative; the people shown are not Gather attendees.</p>
-        <div class="credits-table-wrap">
-          <table class="credits-table">
-            <thead><tr><th>Photo</th><th>Photographer / source</th><th>Licence / source page</th></tr></thead>
-            <tbody>
-              <tr><td>tech.jpg</td><td>TechCabal (photographer not named)</td><td><a href="https://techcabal.com/2026/11/02/moonshot-2026-recap/">TechCabal recap; used with credit for this non-commercial student project</a></td></tr>
-              <tr><td>jazz.jpg</td><td>JCPBFerreira</td><td><a href="https://commons.wikimedia.org/wiki/File:Jazz_in_Cape_Town_-_1.jpg">CC BY-SA 4.0</a></td></tr>
-              <tr><td>books.jpg</td><td>Zeal Creative Studios</td><td><a href="https://www.pexels.com/sk-sk/photo/africanka-citajuca-knihy-v-ghanskej-kniznici-31245745/">Pexels License</a></td></tr>
-              <tr><td>concert.jpg</td><td>Les Taylor (@les_photograph)</td><td><a href="https://unsplash.com/photos/a-black-woman-sings-into-a-microphone-on-stage-kdw8rHPGXsc">Unsplash License</a></td></tr>
-              <tr><td>festival.jpg</td><td>Skylight Views</td><td><a href="https://www.pexels.com/photo/joyful-african-dance-celebration-outdoors-34735518/">Pexels License</a></td></tr>
-              <tr><td>conference.jpg</td><td>mk_photoz</td><td><a href="https://www.pexels.com/photo/40089946/">Pexels License</a></td></tr>
-              <tr><td>art.jpg</td><td>Abdullahi Santuraki</td><td><a href="https://www.pexels.com/photo/vibrant-nigerian-art-and-craft-scene-outdoors-33337887/">Pexels License</a></td></tr>
-              <tr><td>general.jpg</td><td>Momento visuals</td><td><a href="https://www.pexels.com/photo/joyful-african-celebration-at-cultural-event-37118591/">Pexels License</a></td></tr>
-              <tr><td>hero.jpg</td><td>Skylight Views</td><td><a href="https://www.pexels.com/photo/vibrant-african-cultural-dance-celebration-outdoors-34728322/">Pexels License</a></td></tr>
-            </tbody>
-          </table>
+    <details id="photo-credits" class="photo-credits">
+      <summary class="photo-credits-toggle" aria-label="Photo Credits">
+        <span class="photo-credits-inner">
+          <span class="eyebrow"><span class="eyebrow-line"></span> GOOD WORK, GOOD CREDIT</span>
+          <span id="photo-credits-title" class="photo-credits-title" role="heading" aria-level="2">Photo Credits</span>
+        </span>
+      </summary>
+      <div class="photo-credits-content">
+        <div class="photo-credits-inner">
+          <p>Event photos are illustrative; the people shown are not Gather attendees.</p>
+          <div class="credits-table-wrap">
+            <table class="credits-table">
+              <thead><tr><th>Photo</th><th>Photographer / source</th><th>Licence / source page</th></tr></thead>
+              <tbody>
+                <tr><td data-label="Photo">tech.jpg</td><td data-label="Source">TechCabal (photographer not named)</td><td data-label="Licence"><a href="https://techcabal.com/2026/11/02/moonshot-2026-recap/">TechCabal recap; used with credit for this non-commercial student project</a></td></tr>
+                <tr><td data-label="Photo">jazz.jpg</td><td data-label="Source">JCPBFerreira</td><td data-label="Licence"><a href="https://commons.wikimedia.org/wiki/File:Jazz_in_Cape_Town_-_1.jpg">CC BY-SA 4.0</a></td></tr>
+                <tr><td data-label="Photo">books.jpg</td><td data-label="Source">Zeal Creative Studios</td><td data-label="Licence"><a href="https://www.pexels.com/sk-sk/photo/africanka-citajuca-knihy-v-ghanskej-kniznici-31245745/">Pexels License</a></td></tr>
+                <tr><td data-label="Photo">concert.jpg</td><td data-label="Source">Les Taylor (@les_photograph)</td><td data-label="Licence"><a href="https://unsplash.com/photos/a-black-woman-sings-into-a-microphone-on-stage-kdw8rHPGXsc">Unsplash License</a></td></tr>
+                <tr><td data-label="Photo">festival.jpg</td><td data-label="Source">Skylight Views</td><td data-label="Licence"><a href="https://www.pexels.com/photo/joyful-african-dance-celebration-outdoors-34735518/">Pexels License</a></td></tr>
+                <tr><td data-label="Photo">conference.jpg</td><td data-label="Source">mk_photoz</td><td data-label="Licence"><a href="https://www.pexels.com/photo/40089946/">Pexels License</a></td></tr>
+                <tr><td data-label="Photo">art.jpg</td><td data-label="Source">Abdullahi Santuraki</td><td data-label="Licence"><a href="https://www.pexels.com/photo/vibrant-nigerian-art-and-craft-scene-outdoors-33337887/">Pexels License</a></td></tr>
+                <tr><td data-label="Photo">general.jpg</td><td data-label="Source">Momento visuals</td><td data-label="Licence"><a href="https://www.pexels.com/photo/joyful-african-celebration-at-cultural-event-37118591/">Pexels License</a></td></tr>
+                <tr><td data-label="Photo">hero.jpg</td><td data-label="Source">Skylight Views</td><td data-label="Licence"><a href="https://www.pexels.com/photo/vibrant-african-cultural-dance-celebration-outdoors-34728322/">Pexels License</a></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="credits-license-links">Licences: <a href="https://www.pexels.com/license/">Pexels</a> and <a href="https://unsplash.com/license">Unsplash</a>.</p>
         </div>
-        <p class="credits-license-links">Licences: <a href="https://www.pexels.com/license/">Pexels</a> and <a href="https://unsplash.com/license">Unsplash</a>.</p>
       </div>
-    </section>
+    </details>
 
     <footer class="site-footer">
       <a class="brand footer-brand" href="/"><span class="brand-mark" aria-hidden="true">g</span>gather<span class="brand-period">.</span></a>
       <p>Less scrolling. More stories.</p>
-      <a class="footer-photo-credits" href="/#photo-credits">Photo credits</a>
+      <a class="footer-photo-credits" href="/#photo-credits">Photo Credits</a>
       <span>MADE FOR SHOWING UP <span class="accent-text">✳</span></span>
     </footer>
   </body>

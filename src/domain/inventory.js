@@ -101,6 +101,9 @@ export function createEvent(store, eventInput) {
   const title = requiredText(eventInput.title ?? eventInput.name, 'Event title');
   const city = requiredText(eventInput.city, 'Event city');
   const venue = requiredText(eventInput.venue, 'Event venue');
+  const description = eventInput.description === undefined
+    ? `Join us in ${city} at ${venue} for ${title}.`
+    : requiredText(eventInput.description, 'Event description');
   if (!validIsoDate(eventInput.date)) {
     throw new DomainError('Event date must be a valid ISO date string.', 'VALIDATION');
   }
@@ -110,6 +113,7 @@ export function createEvent(store, eventInput) {
     name: title,
     city,
     venue,
+    description,
     date: eventInput.date,
     published: false,
     tiers: new Map(),
@@ -182,6 +186,7 @@ export function listEventSummaries(store, options = {}) {
         name: event.name,
         city: event.city,
         venue: event.venue,
+        description: event.description ?? '',
         date: event.date,
         published: event.published,
         tiers,

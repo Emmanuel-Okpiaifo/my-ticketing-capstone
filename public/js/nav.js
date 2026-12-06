@@ -56,5 +56,5 @@ export function renderNav() {
       menuButton.setAttribute('aria-expanded', 'false');
     }
   });
-  nav.replaceChildren(menuButton, navItems, loginLink);
+  nav.replaceChildren(menuButton, navItems, ...(loginLink ? [loginLink] : []));
 }

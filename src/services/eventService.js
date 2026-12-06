@@ -49,6 +49,7 @@ export function createEventService(repository) {
         title: input?.title,
         city: input?.city,
         venue: input?.venue,
+        description: input?.description,
         date: input?.startsAt ?? input?.date,
       });
       event.organizerId = organizerId;

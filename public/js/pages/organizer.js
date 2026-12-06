@@ -10,7 +10,7 @@ import {
 } from '../api.js';
 import { renderNav } from '../nav.js';
 import { getSession } from '../session.js';
-import { el, formatDate, formatMoney } from '../ui.js';
+import { animateEntrance, el, formatDate, formatMoney, showToast } from '../ui.js';
 
 const loading = document.querySelector('#organizer-loading');
 const errorMessage = document.querySelector('#organizer-error');
@@ -28,6 +28,7 @@ renderNav();
 function showError(message) {
   errorMessage.textContent = message;
   errorMessage.hidden = false;
+  showToast(message, 'error');
 }
 
 function addTierForm(event) {
@@ -75,6 +76,7 @@ function addTierForm(event) {
             priceCents: Math.round(priceNaira * 100),
             capacity,
           });
+          showToast('Ticket tier added.');
           form.reset();
           await loadMyEvents();
         } catch (error) {
@@ -125,6 +127,7 @@ function staffSection(event, staffMembers) {
                 errorMessage.hidden = true;
                 try {
                   await unassignStaffFromEvent(event.id, staff.email);
+                  showToast('Staff member removed from this event.');
                   await loadMyEvents();
                 } catch (error) {
                   showError(error.message || 'The staff assignment could not be removed.');
@@ -148,6 +151,7 @@ function staffSection(event, staffMembers) {
         button.disabled = true;
         try {
           await assignStaffToEvent(event.id, emailInput.value.trim());
+          showToast('Staff member assigned to this event.');
           await loadMyEvents();
         } catch (error) {
           showError(error.message || 'The staff member could not be assigned.');
@@ -200,8 +204,10 @@ function eventCard(event, staffMembers) {
         try {
           if (event.published) {
             await unpublishEvent(event.id);
+            showToast('Event unpublished.');
           } else {
             await publishEvent(event.id);
+            showToast('Event published.');
           }
           await loadMyEvents();
         } catch (error) {
@@ -255,6 +261,7 @@ async function loadMyEvents() {
       ));
     }
     content.hidden = false;
+    animateEntrance(eventList);
   } catch (error) {
     showError(error.message || 'Your events could not be loaded.');
   } finally {
@@ -281,8 +288,10 @@ createForm.addEventListener('submit', async (event) => {
       title: String(data.get('title') ?? '').trim(),
       city: String(data.get('city') ?? '').trim(),
       venue: String(data.get('venue') ?? '').trim(),
+      description: String(data.get('description') ?? '').trim(),
       startsAt,
     });
+    showToast('Event created as a draft.');
     createForm.reset();
     await loadMyEvents();
   } catch (error) {

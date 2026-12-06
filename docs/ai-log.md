@@ -170,3 +170,13 @@
 **What I verified:** `npm test`: 108 passing, 0 failing. `git diff --check` was clean. Browser checks at 360px, 768px, and 1280px showed one, two, and four event columns; the mobile menu opened; event details rendered their ticket tier; and local image fallbacks loaded after ImageKit returned 404s. No CSP refusal errors were observed.
 
 **CSP change:** Added `https://ik.imagekit.io` only to `img-src` in `src/http/securityHeaders.js` and updated its exact assertion in `test/checkin.test.js`. All other CSP directives remain unchanged.
+
+## Afro-Modern polish pass (6 December 2026)
+
+**Tool:** GitHub Copilot (VS Code, agent mode)
+
+**What I asked for:** Fix the nullable nav link, keep payment success visible, remove the local hero image layer, delete unused `eventArtClass`, make photo credits readable on mobile, bring the search bar and hero pattern closer to the mockup, and add decorative ticket and check-in showcases.
+
+**What it produced:** Updated the nav rendering, moved payment success outside the form, refined the responsive search and photo-credit layouts, adjusted the hero, and added the two accessible showcases. Added a regression assertion for the payment panel placement.
+
+**What I verified:** `npm test` and `git diff --check` passed. Browser checks at 360px, 768px, and 1280px confirmed the event grid changes from one to two to four columns without horizontal overflow; payment success is outside the form, and a logged-in nav renders without `"null"`.
