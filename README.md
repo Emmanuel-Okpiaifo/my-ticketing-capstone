@@ -225,3 +225,11 @@ npm test
 - Build 8 adds refunds, waitlists, and time-limited ticket offers.
 - Build 9 adds signed ticket QR codes and staff check-in at `/checkin.html`;
   see the [security checklist](docs/security-checklist.md).
+
+## Continuous integration
+
+The workflow in `.github/workflows/ci.yml` runs `npm test` on Node 22 for every push and pull request.
+
+GitHub Actions runs on this repository currently show as failed because the job never starts: GitHub reports "The job was not started because your account is locked due to a billing issue." This is an account billing lock, not a test failure.
+
+The suite passes locally: `npm test` reports 101 tests, 101 passing, 0 failing (checked on 6 December 2026 on `main` after Build 9 was merged).
