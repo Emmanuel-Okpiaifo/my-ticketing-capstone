@@ -434,7 +434,7 @@ test('existing waitlist and cancellation errors retain DomainError codes', () =>
       attendeeName: 'Next',
       quantity: 1,
     }),
-    'WAITLIST_NOT_NEEDED',
+    'NOT_SOLD_OUT',
   );
   const booking = bookTickets(store, {
     eventId: event.id,

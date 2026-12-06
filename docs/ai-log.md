@@ -88,3 +88,23 @@
 **What I changed:** Removed x-user-id and fake users from ensureUser; .env holds AUTH_SECRET and is git-ignored; seed users get their password from SEED_PASSWORD or a random one printed once.
 
 **What I learned:** Authentication says who you are; roles and ownership decide what you may do, and the server checks both on every request. The role in localStorage only decides what the page shows.
+
+## Build 8: Refunds, waitlist, expiry, real test suite
+
+**Tool:** GitHub Copilot (VS Code, agent mode)
+
+**What I asked for:** Prompt 8A (a fake-able clock, a pure refund policy with boundaries in the better tier, mock refunds, compare-and-set cancels so seats are released once, unpaid bookings expiring after 10 minutes, a maintenance job, boundary tests). Prompt 8B (a waitlist table, offers that hold seats for 15 minutes and pass to the next person, NOT_SOLD_OUT / ALREADY_ON_WAITLIST / OFFER_EXPIRED). Prompt 8C (refund amount before confirming, Join waitlist, offer countdown with Accept).
+
+**What it produced:** src/lib/clock.js, src/domain/refundPolicy.js, src/services/seatService.js, src/services/waitlistService.js, src/jobs/maintenance.js, booking column migrations, the waitlist_entries table with a unique index on active entries, refund/refundPolicy/waitlist/maintenance tests, and the waitlist and refund screens. npm test: 84 passing.
+
+**What it got wrong:**
+- Its first "cancel after the event started" test moved the fake clock forward a full day, which also expired the test login token, so the test failed for the wrong reason. It changed the test event to start two minutes later and moved the clock just past that.
+- npm test failed during 8B; it had to run test/memory-repository.test.js on its own to find and fix the problem.
+- npm test failed again during 8C after its first frontend edits, before it got back to green.
+- Its browser check of the refund confirm box failed ("Action was interrupted by a dialog"), but its summary still said the refund amount was verified. I checked it myself in the browser.
+- It wrote its own entries in docs/ai-log.md without being asked, split across two sections and missing the frontend, so I replaced them with this one.
+- In 8C it changed backend code (holdUntil on listed bookings, zero refund preview for pending bookings) even though the prompt was frontend only. The changes were needed, but I read them before accepting.
+
+**How I fixed it:** Copilot fixed the failing tests and I re-ran npm test three times. I did the refund confirm, waitlist, offer and expiry checks by hand with short timers (BOOKING_HOLD_MINUTES=2, OFFER_MINUTES=2).
+
+**What I learned:** Boundaries need their own tests (exactly 7 days, 6 days 23 hours). "Release exactly once" comes from winning a compare-and-set on the status first and only then giving the seats back. A controllable clock turns a 10-minute wait into one line of test code, but moving it also moves everything else that depends on time, like login tokens. And an AI saying "verified" is not the same as the check passing: read the log.

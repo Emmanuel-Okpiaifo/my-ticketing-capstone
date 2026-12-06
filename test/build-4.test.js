@@ -166,8 +166,9 @@ test('Build 4 API supports event publishing, search, booking, payment retry, and
     path: `/api/bookings/${booking.reference}/cancel`,
     headers: { authorization: bearer('attendee-1', 'attendee') },
   });
+  // The fixture event starts on 2026-12-05, which is already in the past.
   assert.equal(paidCancellation.statusCode, 409);
-  assert.equal(parse(paidCancellation).error.code, 'INVALID_STATE');
+  assert.equal(parse(paidCancellation).error.code, 'EVENT_STARTED');
 
   const cancelBookingResponse = await request(server, {
     method: 'POST',

@@ -29,6 +29,24 @@ CREATE TABLE IF NOT EXISTS ticket_tiers (
   FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS waitlist_entries (
+  id TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL,
+  tier_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 10),
+  status TEXT NOT NULL CHECK (status IN ('waiting', 'offered', 'accepted', 'expired')),
+  created_at TEXT NOT NULL,
+  offered_at TEXT,
+  offer_expires_at TEXT,
+  FOREIGN KEY (user_id) REFERENCES users(id),
+  FOREIGN KEY (event_id, tier_id) REFERENCES ticket_tiers(event_id, id)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS waitlist_active_tier_user_idx
+  ON waitlist_entries(tier_id, user_id)
+  WHERE status IN ('waiting', 'offered');
+
 CREATE TABLE IF NOT EXISTS bookings (
   id TEXT PRIMARY KEY,
   reference TEXT NOT NULL UNIQUE,
@@ -39,6 +57,11 @@ CREATE TABLE IF NOT EXISTS bookings (
   total_cents INTEGER NOT NULL CHECK (total_cents >= 0),
   status TEXT NOT NULL CHECK (status IN ('pending', 'paid', 'cancelled', 'refunded', 'checked_in')),
   payment_id TEXT,
+  created_at TEXT NOT NULL,
+  paid_at TEXT,
+  cancelled_at TEXT,
+  cancel_reason TEXT,
+  refund_cents INTEGER NOT NULL DEFAULT 0 CHECK (refund_cents >= 0),
   FOREIGN KEY (user_id) REFERENCES users(id),
   FOREIGN KEY (event_id) REFERENCES events(id),
   FOREIGN KEY (event_id, tier_id) REFERENCES ticket_tiers(event_id, id)

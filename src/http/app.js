@@ -8,6 +8,10 @@ import { createMemoryRepository } from '../repositories/memory.js';
 import { createBookingService } from '../services/bookingService.js';
 import { createEventService } from '../services/eventService.js';
 import { createMockPaymentGateway } from '../lib/mockPaymentGateway.js';
+import { systemClock } from '../lib/clock.js';
+import { createSeatService } from '../services/seatService.js';
+import { createWaitlistService } from '../services/waitlistService.js';
+import { runMaintenance } from '../jobs/maintenance.js';
 import { createAuthService } from '../services/authService.js';
 import { createGuards } from './guards.js';
 import { Router } from './router.js';
@@ -41,13 +45,19 @@ function statusForError(error) {
   const statuses = {
     FORBIDDEN: 403,
     EMAIL_TAKEN: 409,
+    EVENT_STARTED: 409,
+    NOT_SOLD_OUT: 409,
+    ALREADY_ON_WAITLIST: 409,
+    OFFER_EXPIRED: 410,
     INVALID_CREDENTIALS: 401,
     INVALID_JSON: 400,
     INVALID_PATH: 400,
     INVALID_STATE: 409,
     INVALID_TRANSITION: 409,
+    BOOKING_EXPIRED: 410,
     NOT_FOUND: 404,
     PAYMENT_DECLINED: 402,
+    REFUND_FAILED: 502,
     PAYLOAD_TOO_LARGE: 413,
     SOLD_OUT: 409,
     UNAUTHENTICATED: 401,
@@ -160,17 +170,33 @@ export function createApp({
   repository = createMemoryRepository(),
   paymentGateway = createMockPaymentGateway(),
   authSecret = randomBytes(32).toString('base64url'),
+  clock = systemClock,
+  holdMinutes = 10,
+  offerMinutes = 15,
   now = Date.now,
 } = {}) {
   const guards = createGuards({ authSecret, now });
+  const seatService = createSeatService({ repository, clock, offerMinutes });
+  const bookingService = createBookingService(repository, paymentGateway, {
+    clock,
+    holdMinutes,
+    seatService,
+  });
+  const waitlistService = createWaitlistService({
+    repository,
+    seatService,
+    bookingService,
+    clock,
+  });
   const services = {
     eventService: createEventService(repository),
-    bookingService: createBookingService(repository, paymentGateway),
+    bookingService,
+    waitlistService,
     authService: createAuthService({ repository, authSecret, now }),
   };
   const router = createApplicationRouter(services, guards);
 
-  return async function app(request, response) {
+  const app = async function app(request, response) {
     try {
       const requestUrl = new URL(request.url, 'http://localhost');
       const body = await readJsonBody(request);
@@ -204,8 +230,18 @@ export function createApp({
       sendError(response, 500, 'INTERNAL_ERROR', 'Internal server error.');
     }
   };
+  app.runMaintenance = () => runMaintenance({
+    repository,
+    bookingService,
+    seatService,
+    clock,
+  });
+  return app;
 }
 
 export function createHttpServer(options) {
-  return createServer(createApp(options));
+  const app = createApp(options);
+  const server = createServer(app);
+  server.runMaintenance = app.runMaintenance;
+  return server;
 }

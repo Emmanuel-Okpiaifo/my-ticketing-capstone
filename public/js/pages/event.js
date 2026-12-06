@@ -1,6 +1,7 @@
 import {
   createBooking,
   getEvent,
+  joinWaitlist,
   pay,
 } from '../api.js';
 import { paymentTokenForCardNumber } from '../mockApi.js';
@@ -72,6 +73,19 @@ function renderTier(tier) {
   const remainingLabel = soldOut
     ? el('span', { className: 'sold-out-chip' }, 'Sold out')
     : el('span', { className: 'tier-remaining' }, `${tier.remaining} left`);
+  const session = getSession();
+  const waitlistAction = soldOut
+    ? session?.user.role === 'attendee'
+      ? el('button', {
+          className: 'button button-secondary',
+          type: 'button',
+          on: { click: (event) => joinTierWaitlist(tier, event.currentTarget) },
+        }, 'Join waitlist')
+      : el('a', {
+          className: 'inline-link',
+          href: `/login.html?next=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`,
+        }, 'Log in to join waitlist')
+    : null;
 
   return el('article', { className: `tier-card${soldOut ? ' tier-card-sold-out' : ''}` }, [
     el('div', { className: 'tier-info' }, [
@@ -87,18 +101,40 @@ function renderTier(tier) {
         quantityInput,
       ]),
       buyButton,
+      waitlistAction,
     ]),
   ]);
 }
 
-function showLoginRequired() {
+async function joinTierWaitlist(tier, button) {
+  clearMessage(bookingError);
+  clearMessage(bookingStatus);
+  if (getSession()?.user.role !== 'attendee') {
+    showLoginRequired('Log in with an attendee account to join the waitlist.', 'Log in to join waitlist');
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'Joining…';
+  try {
+    const entry = await joinWaitlist({ tierId: tier.id, quantity: 1 });
+    message(bookingStatus, `You are number ${entry.position} in line.`);
+  } catch (error) {
+    message(bookingError, error.message || 'You could not be added to the waitlist.');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Join waitlist';
+  }
+}
+
+function showLoginRequired(text = 'Log in with an attendee account to book.', linkText = 'Log in to book') {
   const next = `${window.location.pathname}${window.location.search}`;
   const link = el('a', {
     className: 'inline-link',
     href: `/login.html?next=${encodeURIComponent(next)}`,
-  }, 'Log in to book');
+  }, linkText);
   bookingStatus.replaceChildren(
-    document.createTextNode('Log in with an attendee account to book. '),
+    document.createTextNode(`${text} `),
     link,
   );
   bookingStatus.hidden = false;
