@@ -121,6 +121,8 @@
 **What it got wrong:**
 - Its first run of the targeted refund, waitlist, maintenance and CAS tests failed, and it had to fix the new waitlist test before they passed.
 - The bugs themselves came from earlier AI-written code: the Build 8 tests all passed, yet the "three concurrent cancels" test still passed with the SQLite compare-and-set deleted, so it never proved what it claimed.
+- Copilot removed "main": "index.js" from package.json without being asked. The file never existed, so it was harmless, but it wasn't logged at first.
+- The concurrent-cancellation test in test/refunds.test.js still passed with the CAS guard removed, because it yielded before reading the booking. I changed it to read first, then yield, and confirmed it fails without the guard.
 
 **How I fixed it:** Copilot fixed the failing test. I had it remove the SQLite status guards on purpose to show the new CAS test fails ([true, true] instead of [true, false]), then put them back. I ran npm test 20 times in a row and both demo scripts.
 

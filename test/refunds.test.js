@@ -210,8 +210,9 @@ test('simultaneous service cancellations refund and release seats exactly once',
   const repository = {
     ...fixture.repository,
     async getBooking(reference) {
+      const booking = await fixture.repository.getBooking(reference);
       await new Promise((resolve) => setImmediate(resolve));
-      return fixture.repository.getBooking(reference);
+      return booking;
     },
   };
   const gateway = recordingGateway();
