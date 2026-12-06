@@ -25,3 +25,20 @@ Notes
 - No comedy.jpg: art.jpg is provided as the extra general category instead.
 - Photos are used to illustrate event types; the people shown are not attendees of Gather events.
 - tech.jpg and jazz.jpg were replaced on 6 Dec 2026 (Africa/Lagos) with photos from real public events. The previous Pexels versions are backed up as work/old/tech-old.jpg and work/old/jazz-old.jpg.
+
+
+## Unique seed-event photos added 6 Dec 2026 (Africa/Lagos)
+
+Four new files so each of the 11 seed events can have its own photo. The original 9 files above were not overwritten. JPEGs were resized to 1200px wide and recompressed at quality 78; no other edits.
+
+| File | Photographer | Source page | Licence | What it shows (per source page) |
+|---|---|---|---|---|
+| startup.jpg | mk_photoz | https://www.pexels.com/photo/business-meeting-in-kaduna-nigeria-office-38649010/ | Pexels License | Business meeting in a Kaduna, Nigeria office. The photo shows Nigerian professionals around a conference table with an “Investment Opportunities” banner. |
+| literature.jpg | Zeal Creative Studios (Zeal Creatives) | https://www.pexels.com/photo/smiling-man-reading-book-in-a-ghana-library-31245739/ | Pexels License | Smiling man reading a book in a Ghana library. Companion photo from the same library series as books.jpg (31245745), but a different person and frame. |
+| live-concert.jpg | FindingAE | https://commons.wikimedia.org/wiki/File:Felabration.jpg | CC BY-SA 4.0 | Wikimedia file title: “Felabration”. Description on the file page: “Adekunle Gold Performing at Felabration”. Date taken: 12 October 2017. The photo shows the singer and band on stage in front of a crowd, with a “FELABRATION 2017” screen. |
+| carnival.jpg | Otomeonoge (Wikimedia User:Otomeonoge) | https://commons.wikimedia.org/wiki/File:Calabar_Carnival_4.jpg | CC BY-SA 4.0 | Wikimedia file title: “Calabar Carnival 4”. Description on the file page: “This is an image with the theme ‘Rites and Rituals’.” Date taken: 14 December 2017, 12:33. The photo shows a smiling dancer in a colourful feather headdress with other carnival dancers in Ankara costumes behind her, at the Calabar Carnival. |
+
+Notes on the new files
+- These four are intended for the seed events that previously shared a photo: Abuja Startup Summit (startup.jpg), Benin City Reading & Literature Fair (literature.jpg), Port Harcourt Live Concert (live-concert.jpg), and Calabar Carnival Festival (carnival.jpg).
+- Enugu Comedy Night still uses art.jpg. That assignment is unique (not a duplicate), so the photo was left in place.
+- Wikimedia credits use the licence shown on the file page (CC BY-SA 4.0). Pexels pages for 38649010 and 31245739 presented the photos as free stock (Pexels License / “Free Stock Photo”).
