@@ -10,7 +10,7 @@ import { getSession } from '../session.js';
 import { renderNav } from '../nav.js';
 import { attachEventImageFallback, eventImageAlt, eventImageUrl } from '../eventImages.js';
 import { attachSavedDemoCardPicker, numberForSavedDemoCard, saveDemoCardToken } from '../savedDemoCards.js';
-import { animateEntrance, el, formatCountdown, formatDate, formatMoney, showToast } from '../ui.js';
+import { animateEntrance, dismissToasts, el, formatCountdown, formatDate, formatMoney, showToast } from '../ui.js';
 
 const loading = document.querySelector('#event-loading');
 const errorMessage = document.querySelector('#event-error');
@@ -480,6 +480,7 @@ paymentForm.addEventListener('submit', async (event) => {
       throw result.error;
     }
     const booking = result.booking;
+    dismissToasts();
     existingBookings = existingBookings.map((existing) =>
       existing.reference === booking.reference ? booking : existing
     );
@@ -498,7 +499,9 @@ paymentForm.addEventListener('submit', async (event) => {
       clearInterval(countdownTimer);
       countdownTimer = null;
     }
-    countdown.textContent = 'Paid';
+    checkoutTitle.textContent = 'Payment complete';
+    countdown.textContent = '';
+    holdMessage.replaceChildren('Your tickets are confirmed. ', countdown);
   } catch (error) {
     const declined = error.code === 'PAYMENT_DECLINED';
     const resultText = declined

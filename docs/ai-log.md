@@ -181,6 +181,16 @@
 
 **What I verified:** `npm test`: 114 passing, 0 failing. `git diff --check` and JavaScript syntax checks passed.
 
+## Checkout and photo-credit fixes (6 December 2026)
+
+**Tool:** GitHub Copilot (VS Code, agent mode)
+
+**What I asked for:** Correct the post-payment checkout copy and lingering toast, keep an empty saved-card list hidden, and open the Photo Credits disclosure when its hash is loaded or changed to.
+
+**What it produced:** Updated the success panel copy and countdown cleanup, added a toast-dismiss helper, hid the empty saved-card panel, and added hash-aware opening and scrolling for the photo credits disclosure.
+
+**What I verified:** `npm test`: 114 passing, 0 failing. JavaScript syntax checks and `git diff --check` passed.
+
 ## Afro-Modern polish pass (6 December 2026)
 
 **Tool:** GitHub Copilot (VS Code, agent mode)

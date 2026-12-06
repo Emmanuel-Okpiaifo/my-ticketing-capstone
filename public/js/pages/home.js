@@ -144,4 +144,21 @@ for (const chip of document.querySelectorAll('[data-city-filter]')) {
     loadEvents();
   });
 }
-loadEvents();
+
+function openPhotoCreditsFromHash() {
+  if (window.location.hash !== '#photo-credits') {
+    return;
+  }
+  const details = document.querySelector('#photo-credits');
+  if (!details) {
+    return;
+  }
+  details.open = true;
+  requestAnimationFrame(() => {
+    details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+
+window.addEventListener('hashchange', openPhotoCreditsFromHash);
+openPhotoCreditsFromHash();
+loadEvents().finally(openPhotoCreditsFromHash);

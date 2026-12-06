@@ -113,7 +113,7 @@ function renderPicker(panel, onUse) {
       ? entries
       : [el('p', { className: 'saved-demo-cards-empty' }, 'No saved test cards on this device yet.')]),
   );
-  panel.hidden = false;
+  panel.hidden = entries.length === 0;
 }
 
 export function attachSavedDemoCardPicker(container, panel, inputs, onUse) {

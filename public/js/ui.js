@@ -1,4 +1,5 @@
 let toastRegion;
+const activeToastDismissers = new Set();
 
 export function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
@@ -62,6 +63,7 @@ export function showToast(message, type = 'success') {
   const dismiss = () => {
     if (exiting) return;
     exiting = true;
+    activeToastDismissers.delete(dismiss);
     clearTimeout(dismissTimer);
     toast.classList.add('toast-exit');
     setTimeout(() => toast.remove(), 180);
@@ -93,8 +95,15 @@ export function showToast(message, type = 'success') {
   toast.addEventListener('focusout', (event) => {
     if (!toast.contains(event.relatedTarget)) resumeDismissal();
   });
+  activeToastDismissers.add(dismiss);
   toastRegion.append(toast);
   resumeDismissal();
+}
+
+export function dismissToasts() {
+  for (const dismiss of [...activeToastDismissers]) {
+    dismiss();
+  }
 }
 
 export function formatMoney(priceCents) {
