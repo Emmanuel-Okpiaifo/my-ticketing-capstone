@@ -56,12 +56,16 @@
 
 ## Build 6: Frontend on mock data
 
+**Tool:** GitHub Copilot (VS Code, agent mode)
+
 **What I asked for:** Implement the Build 6 browser frontend using only `public/`, `test/`, and this log, with a mock API boundary, accessible event browsing and checkout, a ten-minute hold countdown, and token-only mock payments.
 
-**What it produced:** A responsive event discovery page and event detail/checkout page, mock events/API, shared UI formatting and DOM helpers, and focused Node tests.
+**What it produced:** A responsive event discovery page and event detail/checkout page, mock events/API, shared UI formatting and DOM helpers, and focused Node tests. `npm test`: 46 passing, 0 failing.
 
-**What I checked:** Prices are formatted from integer cents, event search and booking validation work, sold-out tiers cannot be selected, card numbers are mapped to mock tokens locally, and page scripts do not call `fetch()` or use `innerHTML`.
+**What it got wrong:** Its first `npm test` run failed, and its follow-up syntax/search checks also errored, so it had to fix its own code and re-run before the suite was green (46 passing). I then confirmed the declined-card retry and the successful payment in the browser myself.
 
-**What I changed:** Replaced the Build 3 placeholder homepage; added the event page, CSS, ES modules, and tests. No source server files were changed.
+**What I checked:** Prices are formatted from integer cents, event search and booking validation work, sold-out tiers cannot be selected, a declined card leaves the booking pending, card numbers are mapped to mock tokens locally, and page scripts do not call `fetch()` or use `innerHTML`.
+
+**What I changed:** Replaced the Build 3 placeholder homepage; added the event page, CSS, ES modules, and tests. No server source files were changed.
 
 **What I learned:** Keeping all data access behind `api.js` lets a frontend switch from mock data to the real API without changing its page scripts. A payment form can demonstrate success and decline paths without sending a card number to a server.
